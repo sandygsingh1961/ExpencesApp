@@ -52,5 +52,15 @@ jobs:
             exit 1
           fi
 
+      - name: Prepare server (first run only)
+        run: |
+          if ! ssh target 'command -v nginx >/dev/null && [ -d /var/www/spences ]'; then
+            echo "Server not set up yet - running deploy/setup-server.sh"
+            scp deploy/setup-server.sh deploy/nginx-spences.conf target:/tmp/
+            ssh target "sudo bash /tmp/setup-server.sh '$EC2_HOST' '$EC2_USER'"
+          else
+            echo "Server already set up"
+          fi
+
       - name: Upload build to server
         run: rsync -az --delete dist/ target:/var/www/spences/
