@@ -29,20 +29,28 @@ jobs:
       - name: Set up SSH
         env:
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_HOST_RAW: ${{ secrets.EC2_HOST }}
+          EC2_USER_RAW: ${{ secrets.EC2_USER }}
         run: |
+          EC2_HOST=$(printf '%s' "$EC2_HOST_RAW" | tr -d '[:space:]')
+          EC2_USER=$(printf '%s' "$EC2_USER_RAW" | tr -d '[:space:]')
           for v in EC2_SSH_KEY EC2_HOST EC2_USER; do
             [ -n "${!v}" ] || { echo "::error::Secret $v is missing or empty"; exit 1; }
           done
+          echo "EC2_HOST length after trimming: ${#EC2_HOST} (an IPv4 address is 7-15 characters)"
+          [[ "$EC2_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::EC2_HOST has invalid characters. Use only the IP or domain, no user@, http:// or port"; exit 1; }
           install -m 700 -d ~/.ssh
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null || { echo "::error::EC2_SSH_KEY is not a valid private key (paste the whole .pem including BEGIN/END lines)"; exit 1; }
-          ssh-keyscan -T 10 -H "$EC2_HOST" >> ~/.ssh/known_hosts || true
-          [ -s ~/.ssh/known_hosts ] || { echo "::error::Cannot reach $EC2_HOST on port 22 (check security group / IP)"; exit 1; }
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null || { echo "::error::EC2_SSH_KEY is not a valid private key"; exit 1; }
+          echo "EC2_HOST=$EC2_HOST" >> "$GITHUB_ENV"
+          echo "EC2_USER=$EC2_USER" >> "$GITHUB_ENV"
+          printf 'Host target\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  StrictHostKeyChecking accept-new\n  ConnectTimeout 20\n  ConnectionAttempts 3\n' "$EC2_HOST" "$EC2_USER" > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+          if ! ssh -o BatchMode=yes target 'echo connected' ; then
+            echo "::error::SSH to the server failed. See the ssh error above (timeout = network/NACL/IP; permission denied = key or user)"
+            exit 1
+          fi
 
       - name: Upload build to server
-        run: |
-          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" \
-            dist/ "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/spences/"
+        run: rsync -az --delete dist/ target:/var/www/spences/
