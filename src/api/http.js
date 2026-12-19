@@ -3,7 +3,9 @@
 // Login is a cookie the API sets as HttpOnly + Secure + SameSite=Strict, so JavaScript never sees a token.
 
 // Never send credentials over plain http outside local development.
-const insecure = import.meta.env.PROD && location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(location.hostname);
+// Set VITE_ALLOW_HTTP=true at build time to allow plain http (testing only; passwords and OTP codes then travel unencrypted).
+const allowHttp = import.meta.env.VITE_ALLOW_HTTP === 'true';
+const insecure = !allowHttp && import.meta.env.PROD && location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(location.hostname);
 
 
 export class ApiError extends Error {

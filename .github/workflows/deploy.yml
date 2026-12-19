@@ -26,6 +26,7 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_ALLOW_HTTP: 'true'   # the site is served over plain http for now; remove this line once HTTPS is set up
 
       - name: Set up SSH
         env:
