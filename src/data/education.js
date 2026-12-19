@@ -9,6 +9,7 @@ const EDUCATION_SECTIONS = [
   { id: 'function', name: 'Annual Function', icon: '🎭' },
 ];
 
+
 // Only school fees keep an upload (the fee receipt).
 const EDUCATION_FORMS = {
   fees: eduForm('Upload Fee Receipt', [
