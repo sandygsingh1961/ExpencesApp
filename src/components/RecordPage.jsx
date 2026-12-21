@@ -9,6 +9,9 @@ const blankFiles = (uploads) => Object.fromEntries(uploads.map((u) => [u.key, u.
 const blankForm = (config) => Object.fromEntries(config.fields.map((f) => [f.key, f.defaultNow ? nowLocal() : '']));
 // A date-and-time input needs "YYYY-MM-DDTHH:mm"; older entries saved only a date.
 const editValue = (f, v) => (f.type === 'datetime-local' && v && !String(v).includes('T') ? `${v}T00:00` : String(v ?? ''));
+// Every text box takes 3 to 12 characters.
+export const TEXT_MIN = 3;
+export const TEXT_MAX = 12;
 const toArray = (value) => [].concat(value || []);
 
 // Fields that hold codes (policy no, PNR, booking id ...) keep the all-capitals keyboard; names and places get
@@ -33,7 +36,8 @@ function FieldInput({ field, value, onChange }) {
       inputMode={isNumber ? 'decimal' : undefined}
       min={isNumber ? '0' : undefined}
       step={isNumber ? 'any' : undefined}
-      maxLength={field.maxLength}
+      minLength={field.type === 'text' ? TEXT_MIN : undefined}
+      maxLength={field.type === 'text' ? TEXT_MAX : field.maxLength}
       placeholder={field.placeholder}
       autoCapitalize={field.type === 'text' ? capitalizeFor(field) : undefined}
       value={value}
@@ -68,6 +72,8 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
     const values = Object.fromEntries(
       config.fields.map((f) => [f.key, f.type === 'number' && form[f.key] !== '' ? Number(form[f.key]) : form[f.key].trim()])
     );
+    const tooShort = config.fields.find((f) => f.type === 'text' && values[f.key] !== '' && values[f.key].length < TEXT_MIN);
+    if (tooShort) return setError(`${stripUnit(tooShort.label)} must be at least ${TEXT_MIN} characters`);
     const message = config.validate?.(values);
     if (message) return setError(message);
     setBusy(true);
@@ -158,7 +164,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
             <tbody>
               {items.map((it) => {
                 const image = uploads.flatMap((u) => toArray(it[u.key]))[0];
-                const when = dateField && present(it, dateField.key) ? formatValue(dateField, it[dateField.key]) : new Date(it.date).toLocaleDateString();
+                const when = dateField && present(it, dateField.key) ? new Date(it[dateField.key]).toLocaleDateString() : new Date(it.date).toLocaleDateString();
                 return (
                   <tr key={it.id}>
                     <td>
