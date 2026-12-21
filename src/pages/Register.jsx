@@ -21,15 +21,15 @@ export default function Register() {
     if (name.trim().length < 2) return setError('Please enter your full name');
     if (!isValidMobile(mobile)) return setError('Enter a valid 10-digit mobile number');
     if (!isValidEmail(email)) return setError('Enter a valid email address');
-    setBusy(true);
+    setError('');
+    setSent({});
+    setStep('otp'); // show the OTP screen at once; the code is sent in the background
     try {
       setSent(await authService.sendOtp(mobile, { registering: true, email }));
-      setError('');
-      setStep('otp');
     } catch (err) {
+      setStep('details'); // e.g. already registered: go back and show why
       setError(err.message);
     }
-    setBusy(false);
   };
 
   return (

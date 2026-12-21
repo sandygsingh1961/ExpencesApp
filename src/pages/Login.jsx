@@ -11,20 +11,20 @@ export default function Login() {
   const [step, setStep] = useState('mobile');
   const [sent, setSent] = useState({});
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
 
   const sendOtp = async (e) => {
     e.preventDefault();
     if (!isValidMobile(mobile)) return setError('Enter a valid 10-digit mobile number');
-    setBusy(true);
+    // Show the OTP screen at once; the code is sent in the background (the server's email step is the slow part).
+    setError('');
+    setSent({});
+    setStep('otp');
     try {
       setSent(await authService.sendOtp(mobile, { registering: false }));
-      setError('');
-      setStep('otp');
     } catch (err) {
+      setStep('mobile'); // e.g. number not registered: go back and show why
       setError(err.message);
     }
-    setBusy(false);
   };
 
   return (
@@ -36,7 +36,7 @@ export default function Login() {
           <p className="muted">Log in with your mobile number</p>
           <MobileInput value={mobile} onChange={(v) => { setMobile(v); setError(''); }} />
           {error && <p className="error">{error}</p>}
-          <button className="btn" disabled={mobile.length !== 10 || busy}>{busy ? 'Sending…' : 'Send OTP'}</button>
+          <button className="btn" disabled={mobile.length !== 10}>Send OTP</button>
         </form>
       ) : (
         <OtpStep

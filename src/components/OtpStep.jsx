@@ -10,6 +10,8 @@ export default function OtpStep({ sentTo: firstSentTo, onResend, onVerify, onBac
   const [seconds, setSeconds] = useState(30);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => setSentTo(firstSentTo), [firstSentTo]); // arrives after the screen is shown
+
   useEffect(() => {
     if (seconds <= 0) return;
     const t = setTimeout(() => setSeconds((s) => s - 1), 1000);
@@ -41,7 +43,7 @@ export default function OtpStep({ sentTo: firstSentTo, onResend, onVerify, onBac
 
   return (
     <form onSubmit={submit} noValidate>
-      <p className="muted">Enter the 6-digit code sent to <b>{sentTo}</b></p>
+      <p className="muted">Enter the 6-digit code sent to {sentTo ? <b>{sentTo}</b> : 'your email (sending…)'}</p>
       <input
         className="input otp"
         inputMode="numeric"
