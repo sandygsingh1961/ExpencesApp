@@ -2,7 +2,7 @@ import { ALLOWED_IMAGE_TYPES, resizeImage } from '../utils/image.js';
 
 export const MAX_IMAGES = 6;
 
-// One upload button (the phone offers Camera / Gallery) with removable previews.
+// One upload button (two buttons: back Camera and Gallery) with removable previews.
 // `value` is a data URL, or an array of them when `multiple`.
 export default function UploadField({ label, value, onChange, onError, multiple = false, maxSize = 800 }) {
   const images = multiple ? value || [] : value ? [value] : [];
@@ -33,10 +33,17 @@ export default function UploadField({ label, value, onChange, onError, multiple 
         {label}
         {multiple && ` (up to ${MAX_IMAGES})`} (JPEG, JPG, PNG)
       </span>
-      <label className="upload">
-        <input type="file" accept="image/*" multiple={multiple} onChange={pick} hidden />
-        📷 Upload (Camera / Gallery)
-      </label>
+      <div className="upload-row">
+        {/* capture="environment" opens the back camera directly; the gallery input opens the photo picker */}
+        <label className="upload">
+          <input type="file" accept="image/*" capture="environment" onChange={pick} hidden />
+          📷 Camera
+        </label>
+        <label className="upload">
+          <input type="file" accept="image/*" multiple={multiple} onChange={pick} hidden />
+          🖼️ Gallery
+        </label>
+      </div>
       {images.length > 0 && (
         <div className="gallery">
           {images.map((src, i) => (

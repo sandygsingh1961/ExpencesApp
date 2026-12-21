@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import UploadField from './UploadField.jsx';
-import { entryStatus, formatValue, hasPayment, isValidEntry, nowLocal, stripUnit } from '../utils/records.js';
+import { formatValue, isValidEntry, nowLocal, stripUnit } from '../utils/records.js';
 
 // A form config is { fields, docLabel | uploads, titleKeys, sums, submitLabel, validate, expiryLabel }.
 const uploadsOf = (config) => config.uploads || (config.docLabel ? [{ key: 'document', label: config.docLabel }] : []);
@@ -96,9 +96,9 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   };
 
   const titleKeys = config.titleKeys || ['provider', 'number'];
-  const hidden = [...titleKeys, 'expiry', 'payment'];
   const present = (entry, key) => entry[key] !== undefined && entry[key] !== '';
-  const expiryLabel = config.expiryLabel || (hasPayment(config) ? 'Due date' : 'Valid till');
+  // The purchase date: the first date field that is not a due / valid-till date (falls back to the day it was saved).
+  const dateField = config.fields.find((f) => ['date', 'datetime-local'].includes(f.type) && f.key !== 'expiry' && !f.optional);
 
   const sums = config.sums || (fieldOf.amount ? ['amount'] : []);
   const totals = sums.map((key) => {
@@ -144,41 +144,41 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
       {items.length === 0 ? (
         <p className="muted empty">No entries yet.</p>
       ) : (
-        <ul className="list">
-          {items.map((it) => {
-            const images = uploads.flatMap((u) => toArray(it[u.key]));
-            const status = entryStatus(config, it);
-            const details = config.fields
-              .filter((f) => !hidden.includes(f.key) && present(it, f.key))
-              .map((f) => `${stripUnit(f.label)}: ${formatValue(f, it[f.key])}`)
-              .join(' · ');
-            return (
-              <li key={it.id}>
-                <div className="entry-line">
-                  {images[0] ? <img className="thumb" src={images[0]} alt="" /> : <span className="ico">{icon}</span>}
-                  <div className="entry-text">
-                    <b>{titleKeys.filter((k) => present(it, k)).map((k) => formatValue(fieldOf[k] || {}, it[k])).join(' · ')}</b>
-                    {details && <small>{details}</small>}
-                    {it.expiry && <small>{expiryLabel} {new Date(it.expiry).toLocaleDateString()}</small>}
-                    {status && <small className={`status ${status.className}`}>{status.text}</small>}
-                    <small>Submitted {new Date(it.date).toLocaleString()}</small>
-                  </div>
-                  <button className="x" aria-label="Edit" onClick={() => startEdit(it)}>✏️</button>
-                  <button
-                    className="x"
-                    aria-label="Delete"
-                    onClick={() => window.confirm('Delete this entry?') && remove(it.id)}
-                  >🗑️</button>
-                </div>
-                {images.length > 1 && (
-                  <div className="gallery">
-                    {images.slice(1).map((src, i) => <img className="thumb" key={i} src={src} alt="" />)}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div className="ledger-wrap">
+          <table className="ledger records">
+            <thead>
+              <tr>
+                <th>Item Name</th><th>Purchase Date</th>
+                {fieldOf.quantity && <th>Quantity</th>}
+                {fieldOf.mode && <th>Mode</th>}
+                {fieldOf.amount && <th className="num">Amount</th>}
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it) => {
+                const image = uploads.flatMap((u) => toArray(it[u.key]))[0];
+                const when = dateField && present(it, dateField.key) ? formatValue(dateField, it[dateField.key]) : new Date(it.date).toLocaleDateString();
+                return (
+                  <tr key={it.id}>
+                    <td>
+                      {image ? <img className="thumb mini" src={image} alt="" /> : null}
+                      <b>{present(it, titleKeys[0]) ? formatValue(fieldOf[titleKeys[0]] || {}, it[titleKeys[0]]) : '—'}</b>
+                    </td>
+                    <td>{when}</td>
+                    {fieldOf.quantity && <td>{present(it, 'quantity') ? `${it.quantity}${present(it, 'unit') ? ` ${it.unit}` : ''}` : '—'}</td>}
+                    {fieldOf.mode && <td>{present(it, 'mode') ? it.mode : '—'}</td>}
+                    {fieldOf.amount && <td className="num"><b>{present(it, 'amount') ? formatValue(fieldOf.amount, it.amount) : '—'}</b></td>}
+                    <td className="acts">
+                      <button className="x" aria-label="Edit" onClick={() => startEdit(it)}>✏️</button>
+                      <button className="x" aria-label="Delete" onClick={() => window.confirm('Delete this entry?') && remove(it.id)}>🗑️</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );

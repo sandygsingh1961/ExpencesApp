@@ -173,6 +173,7 @@ h1 { text-align: center; font-size: 26px; }
   display: inline-block; padding: 10px 14px; border: 1.5px dashed var(--primary); border-radius: 12px;
   color: var(--primary); font-weight: 600; text-align: center; cursor: pointer;
 }
+.upload-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gallery { display: flex; flex-wrap: wrap; gap: 8px; }
 .shot { position: relative; }
 .shot img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; display: block; }
@@ -233,3 +234,13 @@ h1 { text-align: center; font-size: 26px; }
 .ledger td.out { color: var(--danger); font-weight: 600; }
 .ledger td.in { color: var(--ok); font-weight: 600; }
 .ledger td:nth-child(n+4):not(:last-child) { text-align: right; white-space: nowrap; }
+
+/* Entry grid: Item Name, Purchase Date, Quantity, Mode, Amount */
+.records { min-width: 440px; font-size: 13px; }
+.records td { vertical-align: middle; }
+.records td.num { text-align: right; white-space: nowrap; }
+.records th.num { text-align: right; }
+.records td.acts { white-space: nowrap; text-align: right; }
+.records td:nth-child(n+2) { white-space: nowrap; text-align: left; }
+.records td.num { text-align: right; }
+.thumb.mini { width: 28px; height: 28px; margin-right: 8px; vertical-align: middle; }
