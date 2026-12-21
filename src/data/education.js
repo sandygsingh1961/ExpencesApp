@@ -27,7 +27,7 @@ const EDUCATION_FORMS = {
     { key: 'title', label: 'Item', type: 'text', placeholder: 'e.g. Notebooks' },
     { key: 'quantity', label: 'Quantity', type: 'number', optional: true },
     { key: 'amount', label: 'Amount (₹)', type: 'number' },
-    { key: 'purchased', label: 'Purchase Date', type: 'date' },
+    { key: 'purchased', label: 'Purchase Date', type: 'datetime-local', defaultNow: true },
   ]),
   project: eduForm(null, [
     { key: 'title', label: 'Project Name', type: 'text' },

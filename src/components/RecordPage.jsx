@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import UploadField from './UploadField.jsx';
-import { entryStatus, formatValue, hasPayment, isValidEntry, stripUnit } from '../utils/records.js';
+import { entryStatus, formatValue, hasPayment, isValidEntry, nowLocal, stripUnit } from '../utils/records.js';
 
 // A form config is { fields, docLabel | uploads, titleKeys, sums, submitLabel, validate, expiryLabel }.
 const uploadsOf = (config) => config.uploads || (config.docLabel ? [{ key: 'document', label: config.docLabel }] : []);
 const blankFiles = (uploads) => Object.fromEntries(uploads.map((u) => [u.key, u.multiple ? [] : null]));
-const blankForm = (config) => Object.fromEntries(config.fields.map((f) => [f.key, '']));
+// Fields marked defaultNow start at the current date and time; Reset puts them back to "now".
+const blankForm = (config) => Object.fromEntries(config.fields.map((f) => [f.key, f.defaultNow ? nowLocal() : '']));
+// A date-and-time input needs "YYYY-MM-DDTHH:mm"; older entries saved only a date.
+const editValue = (f, v) => (f.type === 'datetime-local' && v && !String(v).includes('T') ? `${v}T00:00` : String(v ?? ''));
 const toArray = (value) => [].concat(value || []);
+
+// Fields that hold codes (policy no, PNR, booking id ...) keep the all-capitals keyboard; names and places get
+// a capital letter on each word. This is only a keyboard hint: the user can still type however they like.
+const CODE_KEYS = new Set(['number', 'policyNo', 'receipt', 'bookingId', 'pnr', 'ticketNo', 'flightNo', 'refNo']);
+const capitalizeFor = (field) => field.capitalize || (CODE_KEYS.has(field.key) ? 'characters' : 'words');
 
 function FieldInput({ field, value, onChange }) {
   if (field.type === 'select') {
@@ -27,7 +35,7 @@ function FieldInput({ field, value, onChange }) {
       step={isNumber ? 'any' : undefined}
       maxLength={field.maxLength}
       placeholder={field.placeholder}
-      autoCapitalize={field.type === 'text' ? field.capitalize || 'characters' : undefined}
+      autoCapitalize={field.type === 'text' ? capitalizeFor(field) : undefined}
       value={value}
       onChange={onChange}
     />
@@ -82,7 +90,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
 
   const startEdit = (entry) => {
     setEditId(entry.id);
-    setForm(Object.fromEntries(config.fields.map((f) => [f.key, String(entry[f.key] ?? '')])));
+    setForm(Object.fromEntries(config.fields.map((f) => [f.key, editValue(f, entry[f.key])])));
     setFiles(Object.fromEntries(uploads.map((u) => [u.key, entry[u.key] ?? (u.multiple ? [] : null)])));
     setError('');
   };

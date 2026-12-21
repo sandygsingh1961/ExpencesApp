@@ -41,7 +41,7 @@ const HOME_FORMS = {
     fields: [
       { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Shop / Vendor', type: 'text', capitalize: 'words' },
-      { key: 'buyDate', label: 'Purchase Date', type: 'date' },
+      { key: 'buyDate', label: 'Purchase Date', type: 'datetime-local', defaultNow: true },
       { key: 'quantity', label: 'Quantity', type: 'number', plain: true },
       { key: 'unit', label: 'Unit', type: 'select', options: ['kg', 'g', 'Litre', 'ml', 'Dozen', 'Pieces', 'Packet'] },
       { key: 'amount', label: 'Amount (₹)', type: 'number' },
@@ -75,7 +75,7 @@ const HOME_FORMS = {
     fields: [
       { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Shop / Brand', type: 'text', capitalize: 'words' },
-      { key: 'buyDate', label: 'Purchase Date', type: 'date' },
+      { key: 'buyDate', label: 'Purchase Date', type: 'datetime-local', defaultNow: true },
       { key: 'quantity', label: 'Quantity', type: 'number', plain: true },
       { key: 'amount', label: 'Amount (₹)', type: 'number' },
       { key: 'expiry', label: 'Warranty Till', type: 'date', optional: true },

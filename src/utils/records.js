@@ -3,6 +3,13 @@
 const DAY = 864e5;
 const today = () => new Date().setHours(0, 0, 0, 0);
 
+// Current local date and time as "YYYY-MM-DDTHH:mm", the format a date-and-time input uses.
+export const nowLocal = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+};
+
 export const stripUnit = (label) => label.replace(' (₹)', '');
 
 // A stored entry is valid for a form when every required field is present (older formats are hidden).
@@ -15,6 +22,11 @@ export function formatValue(field, value) {
     return field.plain ? `${n}${field.suffix || ''}` : `₹${n}`;
   }
   if (field.type === 'date') return new Date(value).toLocaleDateString();
+  if (field.type === 'datetime-local') {
+    const d = new Date(value);
+    // Older entries only have a date ("2026-12-21"): show just the date for those.
+    return String(value).includes('T') ? d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : d.toLocaleDateString();
+  }
   if (field.type === 'month') {
     return new Date(`${value}-01`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
   }

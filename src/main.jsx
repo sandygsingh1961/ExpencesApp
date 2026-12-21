@@ -3,6 +3,9 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { AuthProvider } from './auth.jsx';
 import './styles.css';
+import { startDailyTheme } from './theme.js';
+
+startDailyTheme();
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
