@@ -1,6 +1,6 @@
 // A different colour theme for each day of the week, applied automatically (index = Date#getDay(), 0 = Sunday).
 // Only the CSS variables change; the layout and the white card surfaces stay the same so text stays readable.
-const THEMES = [
+export const THEMES = [
   { name: 'Sunset',   primary: '#c2410c', accent: '#f59e0b', soft: '#fff4ec', bg: '#fbf5f0' }, // Sunday
   { name: 'Indigo',   primary: '#4f46e5', accent: '#7c3aed', soft: '#eef2ff', bg: '#f4f5fb' }, // Monday
   { name: 'Teal',     primary: '#0f766e', accent: '#0891b2', soft: '#e6f7f5', bg: '#f0f7f6' }, // Tuesday
@@ -12,8 +12,22 @@ const THEMES = [
 
 export const themeForDate = (date = new Date()) => THEMES[date.getDay()];
 
+// The user's choice from the Profile page: 'auto' (the theme of the day) or one theme's name, e.g. 'ocean'.
+const CHOICE_KEY = 'theme';
+export const AUTO = 'auto';
+export const getChoice = () => {
+  const saved = localStorage.getItem(CHOICE_KEY);
+  return THEMES.some((t) => t.name.toLowerCase() === saved) ? saved : AUTO;
+};
+export function setChoice(choice) {
+  if (choice === AUTO) localStorage.removeItem(CHOICE_KEY);
+  else localStorage.setItem(CHOICE_KEY, choice);
+  applyTheme();
+}
+
 export function applyTheme(date = new Date()) {
-  const t = themeForDate(date);
+  const choice = getChoice();
+  const t = THEMES.find((x) => x.name.toLowerCase() === choice) || themeForDate(date);
   const root = document.documentElement;
   root.style.setProperty('--primary', t.primary);
   root.style.setProperty('--accent', t.accent);

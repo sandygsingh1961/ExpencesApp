@@ -91,6 +91,16 @@ h1 { text-align: center; font-size: 26px; }
 .content h3 { margin: 20px 0 10px; }
 .profile { text-align: center; padding-top: 24px; }
 .profile .muted { margin-top: 4px; }
+.theme-picker { margin: 24px 0; text-align: left; }
+.theme-picker h4 { margin-bottom: 10px; }
+.theme-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.theme-options button {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 12px; text-align: left;
+  border: 1.5px solid var(--border); border-radius: 12px; background: #fff; font-size: 14px; color: var(--text); cursor: pointer;
+}
+.theme-options button.active { border-color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+.theme-options small { flex-basis: 100%; padding-left: 38px; margin-top: -4px; font-size: 11px; color: var(--muted); font-weight: 400; }
+.swatch { width: 28px; height: 28px; border-radius: 50%; flex: none; }
 .del-menu { margin-top: 24px; color: var(--danger); }
 .back { margin-bottom: 4px; }
 
@@ -107,7 +117,6 @@ h1 { text-align: center; font-size: 26px; }
 }
 .tabbar button span { font-size: 20px; }
 .tabbar button.active { color: var(--primary); font-weight: 700; }
-.tabbar .add { color: var(--primary); }
 .navitem { position: relative; display: flex; flex: 1 0 auto; }
 .navitem > button:first-child { flex: 1; }
 .tabbar .navedit {

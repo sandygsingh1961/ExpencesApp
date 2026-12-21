@@ -1,5 +1,5 @@
-// Bottom menu bar: one tab per menu (the active one gets a ✏️ to rename it) plus "Add menu".
-export default function NavBar({ menus, active, onSelect, onEdit, onAdd }) {
+// Bottom menu bar: one tab per menu (the active one gets a ✏️ to rename it).
+export default function NavBar({ menus, active, onSelect, onEdit }) {
   return (
     <nav className="tabbar">
       {menus.map((m) => (
@@ -12,9 +12,6 @@ export default function NavBar({ menus, active, onSelect, onEdit, onAdd }) {
           )}
         </div>
       ))}
-      <button className="add" onClick={onAdd}>
-        <span>➕</span>Add menu
-      </button>
     </nav>
   );
 }

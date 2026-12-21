@@ -6,6 +6,7 @@ import medical from './medical.js';
 import insurance from './insurance.js';
 import education from './education.js';
 import vehicle from './vehicle.js';
+import shopping from './shopping.js';
 
 // Each menu: sections (optionally grouped in `categories`) and one form per section, plus an optional `chooser`
 // (vehicles, children, family, flats) picked before the sections. The chooser's items come from the API (/api/items).
@@ -18,9 +19,10 @@ const META = {
   insurance: { name: 'Insurance', icon: '🛡️' },
   education: { name: 'Education', icon: '🎓' },
   vehicle: { name: 'Vehicle', icon: '🚗' },
+  shopping: { name: 'Online Shopping', icon: '🛒' },
 };
 
-export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle].map((def) => ({
+export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle, shopping].map((def) => ({
   ...META[def.id],
   ...def,
 }));
