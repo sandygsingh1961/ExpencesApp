@@ -100,7 +100,10 @@ export default function MenuView({ def, menu, user, data }) {
       )}
 
       {categories && <Chips className="cats" items={categories} value={category} onChange={pickCategory} />}
-      <Chips items={visible} value={sectionId} onChange={setSectionId} onEdit={(target) => setEditing({ kind: 'section', target })} />
+      {/* A menu with a single form needs no section tabs */}
+      {sections.length > 1 && (
+        <Chips items={visible} value={sectionId} onChange={setSectionId} onEdit={(target) => setEditing({ kind: 'section', target })} />
+      )}
 
       <RecordsSection
         key={key}

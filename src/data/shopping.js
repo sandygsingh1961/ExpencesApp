@@ -1,14 +1,11 @@
 import { payMode, select } from './shared.js';
 
-// Sections say WHAT was bought; the "Bought From" dropdown in the form says WHERE (online site, app or a shop).
-const SHOPPING_SECTIONS = [
-  { id: 'groceries', name: 'Groceries', icon: '🥬' },
-  { id: 'food', name: 'Food Orders', icon: '🍔' },
-  { id: 'fashion', name: 'Fashion', icon: '👗' },
-  { id: 'electronics', name: 'Electronics', icon: '📱' },
-  { id: 'homekitchen', name: 'Home & Kitchen', icon: '🏠' },
-  { id: 'medicine', name: 'Medicine', icon: '💊' },
-  { id: 'othershop', name: 'Other', icon: '🛍️' },
+// One form for everything bought. "Item Type" (what kind of thing) and "Bought From" (which site, app or shop) are dropdowns.
+const SHOPPING_SECTIONS = [{ id: 'orders', name: 'Orders', icon: '🛒' }];
+
+export const SHOP_ITEM_TYPES = [
+  'Groceries', 'Food', 'Fashion', 'Electronics', 'Home & Kitchen', 'Medicine', 'Beauty & Personal Care',
+  'Books & Stationery', 'Toys & Kids', 'Other',
 ];
 
 export const SHOP_SOURCES = [
@@ -24,6 +21,7 @@ const ORDER_FORM = {
   expiryLabel: 'Return window till',
   docLabel: 'Upload Invoice / Screenshot',
   fields: [
+    select('category', 'Item Type', SHOP_ITEM_TYPES),
     { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
     select('source', 'Bought From', SHOP_SOURCES),
     { key: 'number', label: 'Order ID / Bill No', type: 'text', optional: true },
