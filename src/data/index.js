@@ -7,6 +7,7 @@ import insurance from './insurance.js';
 import education from './education.js';
 import vehicle from './vehicle.js';
 import shopping from './shopping.js';
+import wallet from './wallet.js';
 
 // Each menu: sections (optionally grouped in `categories`) and one form per section, plus an optional `chooser`
 // (vehicles, children, family, flats) picked before the sections. The chooser's items come from the API (/api/items).
@@ -20,11 +21,19 @@ const META = {
   education: { name: 'Education', icon: '🎓' },
   vehicle: { name: 'Vehicle', icon: '🚗' },
   shopping: { name: 'Online Shopping', icon: '🛒' },
+  wallet: { name: 'Wallet', icon: '👛' },
 };
 
-export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle, shopping].map((def) => ({
+// Every date field becomes a date-and-time picker. Fields that record when something happened (purchase, visit, trip,
+// payment ...) start at the current date and time. "Valid till / due" dates and optional dates start empty: a
+// prefilled "today" there would silently save a wrong expiry.
+const withTime = (f) => (f.type !== 'date' ? f : { ...f, type: 'datetime-local', defaultNow: f.key !== 'expiry' && !f.optional });
+const upgradeForms = (forms = {}) => Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, { ...form, fields: form.fields.map(withTime) }]));
+
+export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle, shopping, wallet].map((def) => ({
   ...META[def.id],
   ...def,
+  forms: upgradeForms(def.forms),
 }));
 
 export const DEFAULT_MENUS = MENUS.map(({ id, name, icon }) => ({ id, name, icon }));

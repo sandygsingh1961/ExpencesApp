@@ -1,50 +1,92 @@
-// A different colour theme for each day of the week, applied automatically (index = Date#getDay(), 0 = Sunday).
-// Only the CSS variables change; the layout and the white card surfaces stay the same so text stays readable.
-export const THEMES = [
-  { name: 'Sunset',   primary: '#c2410c', accent: '#f59e0b', soft: '#fff4ec', bg: '#fbf5f0' }, // Sunday
-  { name: 'Indigo',   primary: '#4f46e5', accent: '#7c3aed', soft: '#eef2ff', bg: '#f4f5fb' }, // Monday
-  { name: 'Teal',     primary: '#0f766e', accent: '#0891b2', soft: '#e6f7f5', bg: '#f0f7f6' }, // Tuesday
-  { name: 'Emerald',  primary: '#15803d', accent: '#65a30d', soft: '#eaf8ee', bg: '#f1f7f2' }, // Wednesday
-  { name: 'Purple',   primary: '#7e22ce', accent: '#c026d3', soft: '#f5ecfd', bg: '#f7f2fa' }, // Thursday
-  { name: 'Blossom',  primary: '#be185d', accent: '#f97316', soft: '#fdecf4', bg: '#faf2f6' }, // Friday
-  { name: 'Ocean',    primary: '#1d4ed8', accent: '#0ea5e9', soft: '#e8f0fe', bg: '#f1f5fb' }, // Saturday
+// Themes change by themselves: a colour family for each day of the week (index = Date#getDay(), 0 = Sunday) and a
+// look for each part of the day. 7 days x 3 parts = 21 themes. There is no manual choice.
+//   morning   05:00-12:00  light and fresh
+//   afternoon 12:00-18:00  light, deeper colours on a warm tint
+//   night     18:00-05:00  dark ("night mode")
+// `h1` is the day's main hue, `h2` its partner hue (used for the header gradient and accents).
+const DAYS = [
+  { name: 'Sunday',    h1: 18,  h2: 40 },  // orange / amber
+  { name: 'Monday',    h1: 243, h2: 265 }, // indigo / violet
+  { name: 'Tuesday',   h1: 175, h2: 195 }, // teal / cyan
+  { name: 'Wednesday', h1: 142, h2: 85 },  // green / lime
+  { name: 'Thursday',  h1: 280, h2: 300 }, // purple / magenta
+  { name: 'Friday',    h1: 335, h2: 20 },  // pink / orange
+  { name: 'Saturday',  h1: 220, h2: 200 }, // blue / sky
 ];
 
-export const themeForDate = (date = new Date()) => THEMES[date.getDay()];
-
-// The user's choice from the Profile page: 'auto' (the theme of the day) or one theme's name, e.g. 'ocean'.
-const CHOICE_KEY = 'theme';
-export const AUTO = 'auto';
-export const getChoice = () => {
-  const saved = localStorage.getItem(CHOICE_KEY);
-  return THEMES.some((t) => t.name.toLowerCase() === saved) ? saved : AUTO;
+export const partOfDay = (date = new Date()) => {
+  const h = date.getHours();
+  return h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'night';
 };
-export function setChoice(choice) {
-  if (choice === AUTO) localStorage.removeItem(CHOICE_KEY);
-  else localStorage.setItem(CHOICE_KEY, choice);
-  applyTheme();
+
+// --- colour maths: every colour is nudged until its text is readable (WCAG contrast of at least 4.5, 3.5 for accents)
+const toRgb = (h, s, l) => {
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map((n) => 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+};
+const luminance = ([r, g, b]) => {
+  const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const HEX = { '#ffffff': [255, 255, 255], '#0b0d14': [11, 13, 20] };
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const hsl = (h, s, l) => `hsl(${h} ${s}% ${Math.round(l)}%)`;
+
+// Move lightness (darker for light themes, lighter for the dark one) until `against` text/background reads well.
+function fit(h, s, l, step, against, min) {
+  while (l > 8 && l < 92 && against.some((c) => contrast(toRgb(h, s, l), c) < min)) l += step;
+  return hsl(h, s, l);
+}
+
+export function buildTheme(date = new Date()) {
+  const { name, h1, h2 } = DAYS[date.getDay()];
+  const part = partOfDay(date);
+  const WHITE = HEX['#ffffff'], INK = HEX['#0b0d14'];
+
+  if (part === 'night') {
+    const surface = [h1, 28, 12];
+    return {
+      id: `${name}-night`, color: 'dark', onPrimary: '#0b0d14',
+      surface: hsl(...surface), text: '#e9ecf5', muted: '#9ba3b8', danger: '#f87171', onDanger: '#0b0d14', ok: '#4ade80', warn: '#fbbf24',
+      shadow: '0 2px 12px rgba(0, 0, 0, 0.55)',
+      primary: fit(h1, 75, 52, 2, [INK, toRgb(...surface)], 4.5), accent: fit(h2, 78, 50, 2, [INK], 3.5),
+      soft: hsl(h1, 38, 20), bg: hsl(h1, 35, 7), border: hsl(h1, 22, 23),
+    };
+  }
+  const base = { color: 'light', onPrimary: '#ffffff', surface: '#ffffff', text: '#1f2430', muted: '#6b7280', danger: '#dc2626', onDanger: '#ffffff', ok: '#15803d', warn: '#b45309', shadow: '0 2px 10px rgba(30, 30, 80, 0.08)' };
+  if (part === 'morning') {
+    return { id: `${name}-morning`, ...base, primary: fit(h1, 72, 46, -2, [WHITE], 4.5), accent: fit(h2, 80, 52, -2, [WHITE], 3.5), soft: hsl(h1, 85, 95), bg: hsl(h1, 45, 96), border: hsl(h1, 22, 85) };
+  }
+  return { id: `${name}-afternoon`, ...base, primary: fit(h2, 78, 42, -2, [WHITE], 4.5), accent: fit(h1, 90, 54, -2, [WHITE], 3.5), soft: hsl(h2, 80, 91), bg: hsl(h2, 55, 93), border: hsl(h2, 30, 80) };
 }
 
 export function applyTheme(date = new Date()) {
-  const choice = getChoice();
-  const t = THEMES.find((x) => x.name.toLowerCase() === choice) || themeForDate(date);
+  const t = buildTheme(date);
   const root = document.documentElement;
-  root.style.setProperty('--primary', t.primary);
-  root.style.setProperty('--accent', t.accent);
-  root.style.setProperty('--primary-soft', t.soft);
-  root.style.setProperty('--bg', t.bg);
-  root.dataset.theme = t.name.toLowerCase();
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.primary); // phone status bar
+  const vars = { primary: t.primary, accent: t.accent, 'primary-soft': t.soft, bg: t.bg, surface: t.surface, text: t.text, muted: t.muted, border: t.border, danger: t.danger, ok: t.ok, warn: t.warn, shadow: t.shadow, 'on-primary': t.onPrimary, 'on-danger': t.onDanger };
+  Object.entries(vars).forEach(([k, v]) => root.style.setProperty(`--${k}`, v));
+  root.style.colorScheme = t.color; // dark form controls, scrollbars and date pickers at night
+  root.dataset.theme = t.id.toLowerCase();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg); // phone status bar
 }
 
-// Apply now, then again at midnight and whenever the app comes back to the foreground (a phone may sleep through midnight).
+// Next moment the look changes: 05:00, 12:00 or 18:00 (midnight changes the day's colours too).
+const nextChange = (now) => {
+  for (const hour of [5, 12, 18, 24]) {
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, 0, 1);
+    if (t > now) return t;
+  }
+};
+
+// Apply now, again at every change, and when the app returns to the foreground (a sleeping phone misses timers).
 export function startDailyTheme() {
+  localStorage.removeItem('theme'); // the old manual choice no longer exists
   applyTheme();
-  const scheduleMidnight = () => {
+  const schedule = () => {
     const now = new Date();
-    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
-    setTimeout(() => { applyTheme(); scheduleMidnight(); }, next - now);
+    setTimeout(() => { applyTheme(); schedule(); }, nextChange(now) - now);
   };
-  scheduleMidnight();
+  schedule();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 }

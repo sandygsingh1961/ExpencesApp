@@ -105,6 +105,7 @@ export default function MenuView({ def, menu, user, data }) {
       <RecordsSection
         key={key}
         recordKey={key}
+        source={[menu.name, item?.name, section.name].filter(Boolean).join(' › ')}
         title={`${section.icon} ${section.name}`}
         icon={section.icon}
         config={forms[sectionId]}

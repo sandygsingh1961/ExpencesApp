@@ -20,6 +20,7 @@ export default function useRecords(key) {
   const save = async (id, values) => {
     const saved = id ? await recordsApi.update(id, values) : await recordsApi.create(key, values);
     setState((s) => ({ ...s, items: id ? s.items.map((i) => (i.id === id ? saved : i)) : [saved, ...s.items] }));
+    return saved;
   };
 
   const remove = async (id) => {

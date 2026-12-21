@@ -1,24 +1,32 @@
 import { payMode, select } from './shared.js';
 
-// One section per place the user shops online; they all share the same order form.
+// Sections say WHAT was bought; the "Bought From" dropdown in the form says WHERE (online site, app or a shop).
 const SHOPPING_SECTIONS = [
-  { id: 'amazon', name: 'Amazon', icon: '📦' },
-  { id: 'flipkart', name: 'Flipkart', icon: '🛍️' },
-  { id: 'meesho', name: 'Meesho', icon: '👗' },
-  { id: 'myntra', name: 'Myntra', icon: '👟' },
-  { id: 'quick', name: 'Quick Delivery', icon: '⚡' }, // Blinkit, Zepto, Instamart, BigBasket
-  { id: 'food', name: 'Food Orders', icon: '🍔' }, // Swiggy, Zomato
-  { id: 'othershop', name: 'Other Sites', icon: '🌐' },
+  { id: 'groceries', name: 'Groceries', icon: '🥬' },
+  { id: 'food', name: 'Food Orders', icon: '🍔' },
+  { id: 'fashion', name: 'Fashion', icon: '👗' },
+  { id: 'electronics', name: 'Electronics', icon: '📱' },
+  { id: 'homekitchen', name: 'Home & Kitchen', icon: '🏠' },
+  { id: 'medicine', name: 'Medicine', icon: '💊' },
+  { id: 'othershop', name: 'Other', icon: '🛍️' },
 ];
 
-// What was bought, the order id, when, the cost and where the order stands. The return date is optional and, when
-// given, shows whether the return window is still open.
+export const SHOP_SOURCES = [
+  'Amazon', 'Flipkart', 'Meesho', 'Myntra', 'Ajio', 'Nykaa',
+  'Swiggy', 'Zomato', 'Swiggy Instamart', 'Blinkit', 'Zepto', 'BigBasket', 'JioMart', 'DMart',
+  'Offline Store', 'Local Market', 'Other',
+];
+
+// What was bought, where from, the order id, when, the cost and where the order stands. The return date is
+// optional and, when given, shows whether the return window is still open.
 const ORDER_FORM = {
+  titleKeys: ['provider', 'source'],
   expiryLabel: 'Return window till',
   docLabel: 'Upload Invoice / Screenshot',
   fields: [
     { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
-    { key: 'number', label: 'Order ID', type: 'text' },
+    select('source', 'Bought From', SHOP_SOURCES),
+    { key: 'number', label: 'Order ID / Bill No', type: 'text', optional: true },
     { key: 'buyDate', label: 'Order Date', type: 'datetime-local', defaultNow: true },
     { key: 'amount', label: 'Amount (₹)', type: 'number' },
     select('status', 'Order Status', ['Ordered', 'Shipped', 'Delivered', 'Returned', 'Cancelled']),

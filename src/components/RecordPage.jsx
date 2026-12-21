@@ -112,7 +112,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
       <form className="form-card" onSubmit={submit} noValidate>
         <div className="field-grid">
           {config.fields.map((f) => (
-            <label className="field" key={f.key}>
+            <label className={`field${f.type === 'datetime-local' ? ' wide' : ''}`} key={f.key}>
               <span>{f.label}</span>
               <FieldInput field={f} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
             </label>
