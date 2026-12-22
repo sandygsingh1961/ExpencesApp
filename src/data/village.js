@@ -9,6 +9,7 @@ const VILLAGE_CATEGORIES = [
 ];
 
 const VILLAGE_SECTIONS = [
+  { id: 'kitchen', name: 'Kitchen', icon: '🍳', cat: 'spend' },
   { id: 'expenses', name: 'Expenses', icon: '💰', cat: 'spend' },
   { id: 'trip', name: 'Village Visit', icon: '🚌', cat: 'trips' },
   { id: 'money', name: 'Money Sent Home', icon: '💸', cat: 'trips' },
@@ -24,6 +25,22 @@ const VILLAGE_SECTIONS = [
 
 // Spends that only happen while you are at the village (or on its behalf from the city).
 const VILLAGE_FORMS = {
+  // One form for all kitchen buying at the village (vegetable, rice, dal, milk ...): pick the type, then what and where.
+  kitchen: {
+    docLabel: 'Upload Payment Screenshot',
+    uploadWhen: (v) => Boolean(v.mode) && v.mode !== 'Cash',
+    fields: [
+      select('category', 'Kitchen Type', ['Vegetable', 'Fruit', 'Rice', 'Dal', 'Aata', 'Milk & Dairy', 'Oil & Spices', 'Other']),
+      { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
+      { key: 'number', label: 'Shop / Vendor', type: 'text', capitalize: 'words' },
+      { key: 'buyDate', label: 'Purchase Date', type: 'datetime-local', defaultNow: true },
+      { key: 'quantity', label: 'Quantity', type: 'number', plain: true },
+      { key: 'unit', label: 'Unit', type: 'select', options: ['kg', 'g', 'Litre', 'ml', 'Dozen', 'Pieces', 'Packet'] },
+      { key: 'amount', label: 'Amount (₹)', type: 'number' },
+      payMode,
+    ],
+    columns: ['category', 'provider', 'number', 'buyDate', 'quantity', 'mode', 'amount'],
+  },
   // One form for any village spending (kitchen, farm, medical, travel, ...): pick the type, then what, where, how much.
   expenses: {
     docLabel: 'Upload Payment Screenshot',
@@ -38,7 +55,7 @@ const VILLAGE_FORMS = {
       { key: 'note', label: 'Description', type: 'text', optional: true },
       payMode,
     ],
-    columns: ['category', 'provider', 'buyDate', 'quantity', 'mode', 'amount'],
+    columns: ['category', 'provider', 'number', 'buyDate', 'quantity', 'mode', 'amount'],
   },
   trip: {
     docLabel: 'Upload Ticket / Receipt',

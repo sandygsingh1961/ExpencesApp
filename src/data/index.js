@@ -6,6 +6,7 @@ import medical from './medical.js';
 import insurance from './insurance.js';
 import education from './education.js';
 import vehicle from './vehicle.js';
+import { payMode } from './shared.js';
 import shopping from './shopping.js';
 import wallet from './wallet.js';
 
@@ -28,7 +29,12 @@ const META = {
 // payment ...) start at the current date and time. "Valid till / due" dates and optional dates start empty: a
 // prefilled "today" there would silently save a wrong expiry.
 const withTime = (f) => (f.type !== 'date' ? f : { ...f, type: 'datetime-local', defaultNow: f.key !== 'expiry' && !f.optional });
-const upgradeForms = (forms = {}) => Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, { ...form, fields: form.fields.map(withTime) }]));
+// Every form that records money spent also asks how it was paid (optional). Forms for money that comes in (`income: true`,
+// e.g. an insurance claim or a crop sale) are skipped. With Cash chosen the upload boxes are hidden (see RecordPage).
+const withPayMode = (form) =>
+  form.income || form.fields.some((f) => f.key === 'mode') || !form.fields.some((f) => f.key === 'amount') ? form : { ...form, fields: [...form.fields, payMode] };
+const upgradeForms = (forms = {}) =>
+  Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, withPayMode({ ...form, fields: form.fields.map(withTime) })]));
 
 export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle, shopping, wallet].map((def) => ({
   ...META[def.id],

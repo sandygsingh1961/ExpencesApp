@@ -1,4 +1,4 @@
-import { select } from './shared.js';
+import { payMode, select } from './shared.js';
 import { MEMBER_FIELDS } from './people.js';
 
 const INSURANCE_SECTIONS = [
@@ -25,6 +25,7 @@ const policy = (sumLabel, expiryLabel) => ({
     { key: 'start', label: 'Start Date', type: 'date' },
     { key: 'expiry', label: expiryLabel, type: 'date' },
     { key: 'nominee', label: 'Nominee', type: 'text', optional: true },
+    payMode, // how the premium was paid
   ],
 });
 
@@ -40,6 +41,7 @@ const INSURANCE_FORMS = {
       { key: 'sumInsured', label: 'Cover Amount (₹)', type: 'number' },
       premium,
       { key: 'expiry', label: 'Valid Till', type: 'date' },
+      payMode,
     ],
   },
   // Cashless health card: the card used at network hospitals to avoid paying upfront.
@@ -56,6 +58,7 @@ const INSURANCE_FORMS = {
   },
   // Claim tracker: what was claimed, what was approved, and where each claim stands.
   claims: {
+    income: true, // money coming in, so no payment mode
     docLabel: 'Upload Claim Document',
     fields: [
       company,

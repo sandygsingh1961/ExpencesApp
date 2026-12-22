@@ -5,7 +5,13 @@ import { shareEntry } from '../utils/share.js';
 import { formatValue, isValidEntry, nowLocal, stripUnit } from '../utils/records.js';
 
 // A form config is { fields, docLabel | uploads, titleKeys, sums, submitLabel, validate, expiryLabel }.
-const uploadsOf = (config) => config.uploads || (config.docLabel ? [{ key: 'document', label: config.docLabel }] : []);
+const PAYMENT_SHOT = { key: 'paymentScreenshot', label: 'Upload Payment Screenshot', payment: true };
+// Every form with a payment mode also takes a payment screenshot (asked only for a non-cash mode), unless it already is one.
+const uploadsOf = (config) => {
+  const own = config.uploads || (config.docLabel ? [{ key: 'document', label: config.docLabel }] : []);
+  const hasMode = config.fields.some((f) => f.key === 'mode');
+  return hasMode && !own.some((u) => /payment screenshot/i.test(u.label)) ? [...own, PAYMENT_SHOT] : own;
+};
 const blankFiles = (uploads) => Object.fromEntries(uploads.map((u) => [u.key, u.multiple ? [] : null]));
 // Fields marked defaultNow start at the current date and time; Reset puts them back to "now".
 const blankForm = (config) => Object.fromEntries(config.fields.map((f) => [f.key, f.defaultNow ? nowLocal() : '']));
@@ -66,7 +72,8 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
 
   // No upload (label, Camera and Gallery) when the payment mode is Cash; a form may set its own rule with `uploadWhen`.
   const showUploads = config.uploadWhen ? config.uploadWhen(form) : form.mode !== 'Cash';
-  const visibleUploads = showUploads ? uploads : [];
+  const paidOnline = Boolean(form.mode) && form.mode !== 'Cash';
+  const visibleUploads = uploads.filter((u) => (u.payment ? paidOnline : showUploads));
 
   const complete = config.fields.every((f) => f.optional || form[f.key].trim() !== '');
   const fieldOf = Object.fromEntries(config.fields.map((f) => [f.key, f]));
@@ -129,8 +136,11 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   // Grid columns follow the form: the main field, the date, the quantity (if any), the payment mode and the amount, each
   // headed with that field's own label. A form can list its own `columns` (field keys) instead, e.g. From / To for trips.
   const qtyKey = ['quantity', 'passengers'].find((k) => fieldOf[k]);
-  const columnKeys = (config.columns || [titleKeys[0] || config.fields[0].key, dateField ? dateField.key : '_saved', qtyKey, 'mode', 'amount'])
-    .filter((k) => k === '_saved' || fieldOf[k]);
+  const baseKeys = config.columns || [titleKeys[0] || config.fields[0].key, dateField ? dateField.key : '_saved', qtyKey, 'payment', 'mode', 'amount'];
+  // The vendor (a "Shop ..." / "... Vendor" field) is shown in every grid, right after the main column.
+  const vendorKey = config.fields.find((f) => f.type === 'text' && /^Shop\b|Vendor/.test(f.label))?.key;
+  const withVendor = vendorKey && !baseKeys.includes(vendorKey) ? [baseKeys[0], vendorKey, ...baseKeys.slice(1)] : baseKeys;
+  const columnKeys = withVendor.filter((k) => k === '_saved' || fieldOf[k]);
   const columns = columnKeys.map((key) => ({ key, field: fieldOf[key], label: key === '_saved' ? 'Date' : stripUnit(fieldOf[key].label) }));
   const cell = (it, { key, field }) => {
     if (key === '_saved') return new Date(it.date).toLocaleDateString();
@@ -206,7 +216,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
                       </td>
                     ))}
                     <td className="acts">
-                      {image && <button className="x view" aria-label="View" title="View screenshot" onClick={() => setViewing({ images, title: `${title}: ${cell(it, columns[0])}`, text: shareText(it) })}>👁️ View</button>}
+                      {image && it.mode !== 'Cash' && <button className="x view" aria-label="View" title="View screenshot" onClick={() => setViewing({ images, title: `${title}: ${cell(it, columns[0])}`, text: shareText(it) })}>👁️ View</button>}
                       <button className="x" aria-label="Share on WhatsApp or Instagram" title="Share" onClick={() => shareEntry(shareText(it), title, images)}>📤</button>
                       <button className="x" aria-label="Edit" onClick={() => startEdit(it)}>✏️</button>
                       <button className="x" aria-label="Delete" onClick={() => window.confirm('Delete this entry?') && remove(it.id)}>🗑️</button>
