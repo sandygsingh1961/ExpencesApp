@@ -5,12 +5,12 @@ import { shareEntry } from '../utils/share.js';
 import { formatValue, isValidEntry, nowLocal, stripUnit } from '../utils/records.js';
 
 // A form config is { fields, docLabel | uploads, titleKeys, sums, submitLabel, validate, expiryLabel }.
-const PAYMENT_SHOT = { key: 'paymentScreenshot', label: 'Upload Payment Screenshot', payment: true };
-// Every form with a payment mode also takes a payment screenshot (asked only for a non-cash mode), unless it already is one.
+// On a form with a payment mode, the bill / ticket / receipt upload becomes "Upload Payment Screenshot" (same saved key,
+// so earlier entries keep their picture). It is asked only for a non-cash mode. Photo uploads (damage pictures) stay as they are.
 const uploadsOf = (config) => {
   const own = config.uploads || (config.docLabel ? [{ key: 'document', label: config.docLabel }] : []);
   const hasMode = config.fields.some((f) => f.key === 'mode');
-  return hasMode && !own.some((u) => /payment screenshot/i.test(u.label)) ? [...own, PAYMENT_SHOT] : own;
+  return hasMode ? own.map((u) => (u.key === 'document' ? { ...u, label: 'Upload Payment Screenshot', payment: true } : u)) : own;
 };
 const blankFiles = (uploads) => Object.fromEntries(uploads.map((u) => [u.key, u.multiple ? [] : null]));
 // Fields marked defaultNow start at the current date and time; Reset puts them back to "now".
@@ -70,10 +70,9 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(null);
 
-  // No upload (label, Camera and Gallery) when the payment mode is Cash; a form may set its own rule with `uploadWhen`.
-  const showUploads = config.uploadWhen ? config.uploadWhen(form) : form.mode !== 'Cash';
+  // The payment screenshot (label, Camera and Gallery) shows only when a non-cash payment mode is chosen.
   const paidOnline = Boolean(form.mode) && form.mode !== 'Cash';
-  const visibleUploads = uploads.filter((u) => (u.payment ? paidOnline : showUploads));
+  const visibleUploads = uploads.filter((u) => !u.payment || paidOnline);
 
   const complete = config.fields.every((f) => f.optional || form[f.key].trim() !== '');
   const fieldOf = Object.fromEntries(config.fields.map((f) => [f.key, f]));

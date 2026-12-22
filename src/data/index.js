@@ -33,10 +33,36 @@ const withTime = (f) => (f.type !== 'date' ? f : { ...f, type: 'datetime-local',
 // e.g. an insurance claim or a crop sale) are skipped. With Cash chosen the upload boxes are hidden (see RecordPage).
 const withPayMode = (form) =>
   form.income || form.fields.some((f) => f.key === 'mode') || !form.fields.some((f) => f.key === 'amount') ? form : { ...form, fields: [...form.fields, payMode] };
+// A form with a payment mode always has the payment screenshot upload (key `document`; RecordPage shows it for non-cash modes).
+const withScreenshot = (form) => {
+  const hasDoc = form.docLabel || form.uploads?.some((u) => u.key === 'document');
+  return form.fields.some((f) => f.key === 'mode') && !hasDoc ? { ...form, uploads: [...(form.uploads || []), { key: 'document', label: 'Upload Payment Screenshot' }] } : form;
+};
 const upgradeForms = (forms = {}) =>
-  Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, withPayMode({ ...form, fields: form.fields.map(withTime) })]));
+  Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, withScreenshot(withPayMode({ ...form, fields: form.fields.map(withTime) }))]));
 
-export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle, shopping, wallet].map((def) => ({
+// An "Others" submenu in every group of every menu, so anything without its own submenu has a place: what, where, when, how much.
+const OTHERS_FORM = {
+  fields: [
+    { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
+    { key: 'number', label: 'Shop / Vendor', type: 'text', capitalize: 'words', optional: true },
+    { key: 'buyDate', label: 'Date', type: 'datetime-local', defaultNow: true },
+    { key: 'amount', label: 'Amount (₹)', type: 'number' },
+    { key: 'note', label: 'Description', type: 'text', optional: true },
+  ],
+};
+const isOther = (s) => /^others?\b/i.test(s.name);
+function withOthers(def) {
+  if (!def.sections?.length) return def; // Wallet and Online Shopping have one fixed screen / form
+  const groups = def.categories ? def.categories.map((c) => c.id) : [undefined];
+  const added = groups
+    .filter((cat) => !def.sections.some((s) => s.cat === cat && isOther(s)))
+    .map((cat) => ({ id: cat ? `others-${cat}` : 'others', name: 'Others', icon: '📌', ...(cat && { cat }) }));
+  if (!added.length || def.id === 'shopping') return def;
+  return { ...def, sections: [...def.sections, ...added], forms: { ...def.forms, ...Object.fromEntries(added.map((a) => [a.id, OTHERS_FORM])) } };
+}
+
+export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle, shopping, wallet].map(withOthers).map((def) => ({
   ...META[def.id],
   ...def,
   forms: upgradeForms(def.forms),

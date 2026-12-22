@@ -11,9 +11,22 @@ const VEHICLE_SECTIONS = [
   { id: 'damage', name: 'Accidental Damage', icon: '💥' },
   { id: 'insurance', name: 'Insurance', icon: '🛡️' },
   { id: 'puc', name: 'PUC', icon: '🌿' },
+  { id: 'fastag', name: 'FASTag', icon: '🛣️', only: ['four-wheeler'] }, // `only`: shown for these vehicles
 ];
 
 const VEHICLE_FORMS = {
+  // Car only: FASTag recharges and the tolls paid. The payment mode is added to every form with an amount.
+  fastag: {
+    columns: ['entry', 'provider', 'tollDate', 'mode', 'amount'],
+    fields: [
+      { key: 'entry', label: 'Entry Type', type: 'select', options: ['Recharge', 'Toll Paid'] },
+      { key: 'provider', label: 'Toll Plaza / Bank', type: 'text', capitalize: 'words' },
+      { key: 'number', label: 'FASTag No', type: 'text' },
+      { key: 'tollDate', label: 'Date', type: 'date' },
+      { key: 'amount', label: 'Amount (₹)', type: 'number' },
+      { key: 'balance', label: 'Balance After (₹)', type: 'number', optional: true },
+    ],
+  },
   petrol: {
     titleKeys: ['km'],
     columns: ['_saved', 'km', 'liters', 'amount'],

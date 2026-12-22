@@ -11,10 +11,16 @@ const FILTERS = [{ id: 'all', name: 'All', icon: '📒' }, { id: 'bank', name: '
 export default function WalletView({ menu }) {
   const { items, loading, error, reload, save, remove } = useRecords('wallet:ledger');
   const [filter, setFilter] = useState('all');
-  const [form, setForm] = useState({ account: 'bank', amount: '', note: '' });
+  const [form, setForm] = useState({ kind: 'credit', account: 'bank', amount: '', note: '' });
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const { rows, balance } = useMemo(() => buildLedger(items), [items]);
+  // Total credited and debited for each account, shown on its balance card.
+  const totals = useMemo(() => {
+    const t = { bank: { credit: 0, debit: 0 }, cash: { credit: 0, debit: 0 } };
+    items.forEach((e) => { if (t[e.account]) t[e.account][e.kind] += Number(e.amount) || 0; });
+    return t;
+  }, [items]);
   const shown = filter === 'all' ? rows : rows.filter((r) => r.account === filter);
 
   const add = async (e) => {
@@ -23,7 +29,10 @@ export default function WalletView({ menu }) {
     if (!(amount > 0)) return setMessage('Enter an amount greater than 0');
     setBusy(true);
     try {
-      await save(null, { kind: 'credit', account: form.account, amount, note: form.note.trim() || 'Money added' });
+      const note = form.note.trim();
+      await save(null, form.kind === 'credit'
+        ? { kind: 'credit', account: form.account, amount, note: note || 'Money added' }
+        : { kind: 'debit', account: form.account, amount, source: 'Manual debit', note: note || 'Money spent' });
       setForm({ ...form, amount: '', note: '' });
       setMessage('');
     } catch (err) {
@@ -51,14 +60,23 @@ export default function WalletView({ menu }) {
           <div className={`balance-card${balance[id] < 0 ? ' neg' : ''}`} key={id}>
             <small>{icon} {ACCOUNTS[id]} balance</small>
             <b>{money(balance[id])}</b>
+            <small className="cd"><span className="in">▲ Credit {money(totals[id].credit)}</span> · <span className="out">▼ Debit {money(totals[id].debit)}</span></small>
           </div>
         ))}
       </div>
 
       <form className="form-card" onSubmit={add} noValidate>
         <div className="field-grid">
+          <div className="field wide">
+            <span>Entry</span>
+            <div className="seg">
+              {[['credit', '▲ Credit (money in)'], ['debit', '▼ Debit (money out)']].map(([id, name]) => (
+                <button type="button" key={id} className={`${id}${form.kind === id ? ' on' : ''}`} onClick={() => setForm({ ...form, kind: id })}>{name}</button>
+              ))}
+            </div>
+          </div>
           <label className="field">
-            <span>Add money to</span>
+            <span>{form.kind === 'credit' ? 'Add money to' : 'Take money from'}</span>
             <select className="input" value={form.account} onChange={(e) => setForm({ ...form, account: e.target.value })}>
               {Object.entries(ACCOUNTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
@@ -69,17 +87,17 @@ export default function WalletView({ menu }) {
           </label>
           <label className="field wide">
             <span>Note (optional)</span>
-            <input className="input" maxLength={60} placeholder="e.g. Salary, ATM withdrawal" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            <input className="input" maxLength={60} placeholder={form.kind === 'credit' ? 'e.g. Salary, ATM withdrawal' : 'e.g. Rent, ATM cash taken'} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </label>
         </div>
         {message && <p className="error">{message}</p>}
-        <div className="actions"><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Add money'}</button></div>
+        <div className="actions"><button className="btn" disabled={busy}>{busy ? 'Saving…' : form.kind === 'credit' ? 'Add credit' : 'Add debit'}</button></div>
       </form>
 
       <Chips items={FILTERS} value={filter} onChange={setFilter} />
 
       {shown.length === 0 ? (
-        <p className="muted empty">No transactions yet. Add money, then every purchase paid by Cash or UPI is deducted here.</p>
+        <p className="muted empty">No transactions yet. Add a credit, then every purchase paid by Cash or UPI is deducted here.</p>
       ) : (
         <div className="ledger-wrap">
           <table className="ledger">
@@ -91,7 +109,7 @@ export default function WalletView({ menu }) {
                 <tr key={r.id}>
                   <td>{new Date(r.date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</td>
                   <td>
-                    <b>{r.kind === 'credit' ? 'Money added' : r.source}</b>
+                    <b>{r.kind === 'credit' ? 'Credit' : r.source}</b>
                     {r.note && r.note !== r.source && <small>{r.note}</small>}
                   </td>
                   <td>{ACCOUNTS[r.account]}</td>
@@ -99,7 +117,7 @@ export default function WalletView({ menu }) {
                   <td className={r.change < 0 ? 'out' : 'in'}>{r.change < 0 ? '−' : '+'}{money(Math.abs(r.change))}</td>
                   <td className={r.after < 0 ? 'out' : ''}><b>{money(r.after)}</b></td>
                   <td>
-                    {r.kind === 'credit' && (
+                    {(r.kind === 'credit' || !r.refId) && ( // credits and manual debits; purchase debits go when the purchase is deleted
                       <button className="x" aria-label="Delete" onClick={() => window.confirm('Delete this entry?') && remove(r.id)}>🗑️</button>
                     )}
                   </td>

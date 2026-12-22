@@ -290,3 +290,12 @@ h1 { text-align: center; font-size: 26px; }
 .viewer-images img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
 .viewer .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .records .x.view { font-size: 12px; font-weight: 700; color: var(--primary); border: 1.5px solid var(--primary); border-radius: 10px; padding: 4px 8px; }
+
+/* Wallet: credit / debit */
+.balance-card .cd { display: block; margin-top: 4px; font-size: 11px; }
+.balance-card .cd .in { color: var(--ok); font-weight: 600; }
+.balance-card .cd .out { color: var(--danger); font-weight: 600; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg button { padding: 12px 8px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text); font-weight: 700; font-size: 13px; }
+.seg button.credit.on { background: var(--ok); border-color: var(--ok); color: var(--on-primary); }
+.seg button.debit.on { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }

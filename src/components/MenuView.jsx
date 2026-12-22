@@ -18,7 +18,8 @@ export default function MenuView({ def, menu, user, data }) {
   const loaded = useItems(chooser ? def.id : null); // vehicles / flats / family / children, from the API
 
   const withEdits = (list, prefix = '') => list.map((m) => ({ ...m, ...edits[`${prefix}${m.id}`] }));
-  const sections = withEdits(def.sections, `sec:${def.id}:`);
+  // A section with `only: [itemIds]` (e.g. FASTag, car only) is offered for those items only.
+  const sections = withEdits(def.sections, `sec:${def.id}:`).filter((s) => !s.only || s.only.includes(itemId));
   const items = loaded.items;
   const item = items.find((i) => i.id === itemId);
   const section = sections.find((s) => s.id === sectionId);
