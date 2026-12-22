@@ -9,14 +9,14 @@ const HOME_CATEGORIES = [
 
 // `form` picks the entry in HOME_FORMS. Ids of the original sub menus are kept so earlier edits still apply.
 const HOME_SECTIONS = [
-  { id: 'vegetable', name: 'Vegetable', icon: '🥦', cat: 'kitchen', form: 'grocery' },
-  { id: 'fruit', name: 'Fruit', icon: '🍎', cat: 'kitchen', form: 'grocery' },
-  { id: 'rice', name: 'Rice', icon: '🍚', cat: 'kitchen', form: 'grocery' },
-  { id: 'dal', name: 'Dal', icon: '🫘', cat: 'kitchen', form: 'grocery' },
-  { id: 'aata', name: 'Aata', icon: '🌾', cat: 'kitchen', form: 'grocery' },
-  { id: 'milk', name: 'Milk & Dairy', icon: '🥛', cat: 'kitchen', form: 'grocery' },
-  { id: 'oil', name: 'Oil & Spices', icon: '🧂', cat: 'kitchen', form: 'grocery' },
-  { id: 'grocery', name: 'Other Grocery', icon: '🧺', cat: 'kitchen', form: 'grocery' },
+  { id: 'vegetable', name: 'Vegetable', icon: '🥦', cat: 'kitchen', form: 'kitchen' },
+  { id: 'fruit', name: 'Fruit', icon: '🍎', cat: 'kitchen', form: 'kitchen' },
+  { id: 'rice', name: 'Rice', icon: '🍚', cat: 'kitchen', form: 'kitchen' },
+  { id: 'dal', name: 'Dal', icon: '🫘', cat: 'kitchen', form: 'kitchen' },
+  { id: 'aata', name: 'Aata', icon: '🌾', cat: 'kitchen', form: 'kitchen' },
+  { id: 'milk', name: 'Milk & Dairy', icon: '🥛', cat: 'kitchen', form: 'kitchen' },
+  { id: 'oil', name: 'Oil & Spices', icon: '🧂', cat: 'kitchen', form: 'kitchen' },
+  { id: 'grocery', name: 'Other Grocery', icon: '🧺', cat: 'kitchen', form: 'kitchen' },
   { id: 'electric', name: 'Electric Bill', icon: '💡', cat: 'bills', form: 'electric' },
   { id: 'gas', name: 'Gas Bill', icon: '🔥', cat: 'bills', form: 'gas' },
   { id: 'water', name: 'Water Bill', icon: '💧', cat: 'bills', form: 'water' },
@@ -30,13 +30,27 @@ const HOME_SECTIONS = [
   { id: 'furniture', name: 'Furniture', icon: '🛋️', cat: 'household', form: 'purchase' },
   { id: 'cleaning', name: 'Cleaning Supplies', icon: '🧹', cat: 'household', form: 'grocery' },
   { id: 'other-household', name: 'Others', icon: '📦', cat: 'household', form: 'householdOther' },
-  { id: 'maid', name: 'Maid', icon: '🧼', cat: 'staff', form: 'service' },
-  { id: 'cook', name: 'Cook', icon: '👨‍🍳', cat: 'staff', form: 'service' },
+  { id: 'maid', name: 'Maid', icon: '🧼', cat: 'staff', form: 'maid' },
+  { id: 'cook', name: 'Cook', icon: '👨‍🍳', cat: 'staff', form: 'cook' },
   { id: 'laundry', name: 'Laundry', icon: '👕', cat: 'staff', form: 'service' },
   { id: 'newspaper', name: 'Newspaper', icon: '📰', cat: 'staff', form: 'service' },
 ];
 
 const HOME_FORMS = {
+  // Kitchen buying: instead of a bill, the payment screenshot, asked only when it was paid by UPI, card, net banking or cheque.
+  kitchen: {
+    docLabel: 'Upload Payment Screenshot',
+    uploadWhen: (v) => Boolean(v.mode) && v.mode !== 'Cash',
+    fields: [
+      { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
+      { key: 'number', label: 'Shop / Vendor', type: 'text', capitalize: 'words' },
+      { key: 'buyDate', label: 'Purchase Date', type: 'datetime-local', defaultNow: true },
+      { key: 'quantity', label: 'Quantity', type: 'number', plain: true },
+      { key: 'unit', label: 'Unit', type: 'select', options: ['kg', 'g', 'Litre', 'ml', 'Dozen', 'Pieces', 'Packet'] },
+      { key: 'amount', label: 'Amount (₹)', type: 'number' },
+      payMode,
+    ],
+  },
   // Everyday buying: what, where, how much, and what it cost.
   grocery: {
     docLabel: 'Upload Bill',
@@ -115,6 +129,23 @@ const HOME_FORMS = {
     ],
   },
 };
+
+// Bills: the payment screenshot replaces the bill upload, and is asked only when a non-cash mode is chosen.
+const SCREENSHOT = { docLabel: 'Upload Payment Screenshot', uploadWhen: (v) => Boolean(v.mode) && v.mode !== 'Cash' };
+for (const id of ['electric', 'gas', 'water', 'internet', 'rent', 'otherBill', 'recharge']) Object.assign(HOME_FORMS[id], SCREENSHOT);
+
+// Maid and Cook: the same monthly form plus the Aadhaar number (optional, 12 digits, so earlier entries stay visible).
+const withAadhaar = (form) => ({
+  ...form,
+  fields: [
+    form.fields[0],
+    form.fields[1],
+    { key: 'aadhaar', label: 'Aadhaar No', type: 'text', digits: 12, placeholder: '12 digit number', optional: true },
+    ...form.fields.slice(2),
+  ],
+});
+HOME_FORMS.maid = withAadhaar(HOME_FORMS.service);
+HOME_FORMS.cook = withAadhaar(HOME_FORMS.service);
 
 export default {
   id: 'home',

@@ -122,4 +122,15 @@ const TRAVEL_FORMS = {
   },
 };
 
-export default { id: 'travel', sections: TRAVEL_SECTIONS, forms: TRAVEL_FORMS };
+// Grid columns for a trip: where from, where to, the travel date, the people (if asked), the mode and the fare.
+const tripColumns = (form) => {
+  const date = form.fields.find((f) => f.type === 'date' && !f.optional)?.key;
+  const people = form.fields.find((f) => f.key === 'passengers')?.key;
+  return { ...form, columns: ['provider', 'number', date, people, 'mode', 'amount'].filter(Boolean) };
+};
+
+export default {
+  id: 'travel',
+  sections: TRAVEL_SECTIONS,
+  forms: Object.fromEntries(Object.entries(TRAVEL_FORMS).map(([id, form]) => [id, tripColumns(form)])),
+};

@@ -1,6 +1,7 @@
 import { payMode, paymentFields, select } from './shared.js';
 
 const VILLAGE_CATEGORIES = [
+  { id: 'spend', name: 'All Expenses', icon: '💰' },
   { id: 'trips', name: 'Trips & Money', icon: '🚌' },
   { id: 'farm', name: 'Farm', icon: '🌾' },
   { id: 'house', name: 'House & Docs', icon: '🏠' },
@@ -8,6 +9,7 @@ const VILLAGE_CATEGORIES = [
 ];
 
 const VILLAGE_SECTIONS = [
+  { id: 'expenses', name: 'Expenses', icon: '💰', cat: 'spend' },
   { id: 'trip', name: 'Village Visit', icon: '🚌', cat: 'trips' },
   { id: 'money', name: 'Money Sent Home', icon: '💸', cat: 'trips' },
   { id: 'farming', name: 'Farming', icon: '🌱', cat: 'farm' },
@@ -16,13 +18,28 @@ const VILLAGE_SECTIONS = [
   { id: 'labour', name: 'Labour', icon: '👷', cat: 'farm' },
   { id: 'land', name: 'House & Land', icon: '🏡', cat: 'house' },
   { id: 'docs', name: 'Panchayat & Docs', icon: '📋', cat: 'house' },
-  { id: 'medical', name: 'Medical', icon: '🏥', cat: 'house' },
   { id: 'events', name: 'Events & Festivals', icon: '🎉', cat: 'social' },
   { id: 'gifts', name: 'Gifts & Contributions', icon: '🎁', cat: 'social' },
 ];
 
 // Spends that only happen while you are at the village (or on its behalf from the city).
 const VILLAGE_FORMS = {
+  // One form for any village spending (kitchen, farm, medical, travel, ...): pick the type, then what, where, how much.
+  expenses: {
+    docLabel: 'Upload Payment Screenshot',
+    uploadWhen: (v) => Boolean(v.mode) && v.mode !== 'Cash',
+    fields: [
+      select('category', 'Expense Type', ['Kitchen', 'Farming', 'Cattle & Dairy', 'Labour', 'House & Repairs', 'Medical', 'Travel', 'Events & Festivals', 'Gifts', 'Bills', 'Other']),
+      { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
+      { key: 'number', label: 'Shop / Vendor', type: 'text', capitalize: 'words', optional: true },
+      { key: 'buyDate', label: 'Expense Date', type: 'datetime-local', defaultNow: true },
+      { key: 'quantity', label: 'Quantity', type: 'number', plain: true, optional: true },
+      { key: 'amount', label: 'Amount (₹)', type: 'number' },
+      { key: 'note', label: 'Description', type: 'text', optional: true },
+      payMode,
+    ],
+    columns: ['category', 'provider', 'buyDate', 'quantity', 'mode', 'amount'],
+  },
   trip: {
     docLabel: 'Upload Ticket / Receipt',
     fields: [
@@ -119,17 +136,6 @@ const VILLAGE_FORMS = {
       payMode,
     ],
   },
-  medical: {
-    docLabel: 'Upload Prescription / Bill',
-    fields: [
-      { key: 'provider', label: 'Doctor / Clinic', type: 'text', capitalize: 'words' },
-      { key: 'number', label: 'Patient', type: 'text', capitalize: 'words' },
-      { key: 'visitDate', label: 'Date', type: 'date' },
-      { key: 'reason', label: 'Reason / Diagnosis', type: 'text', capitalize: 'sentences' },
-      { key: 'amount', label: 'Amount (₹)', type: 'number' },
-      payMode,
-    ],
-  },
   events: {
     docLabel: 'Upload Bill / Photo',
     fields: [
@@ -153,6 +159,9 @@ const VILLAGE_FORMS = {
     ],
   },
 };
+
+// A village trip shows where from, where to, the date, the people, the mode and the cost.
+VILLAGE_FORMS.trip.columns = ['provider', 'number', 'tripDate', 'passengers', 'mode', 'amount'];
 
 export default {
   id: 'village',

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import UploadField from './UploadField.jsx';
+import ViewModal from './ViewModal.jsx';
+import { shareEntry } from '../utils/share.js';
 import { formatValue, isValidEntry, nowLocal, stripUnit } from '../utils/records.js';
 
 // A form config is { fields, docLabel | uploads, titleKeys, sums, submitLabel, validate, expiryLabel }.
@@ -14,6 +16,8 @@ export const TEXT_MAX = 15;
 // "Item" and "Shop ..." boxes: at least 2 characters; only letters, numbers, space, comma and / are accepted.
 const isNameField = (f) => f.type === 'text' && /^(Item|Shop)\b/.test(f.label);
 const NAME_MIN = 2;
+// A field with `digits: n` takes only numbers, exactly n of them (e.g. Aadhaar, 12).
+const cleanDigits = (v, n) => v.replace(/\D/g, '').slice(0, n);
 const cleanName = (v) => v.replace(/[^\p{L}\p{N} ,/]/gu, '');
 const toArray = (value) => [].concat(value || []);
 
@@ -36,11 +40,11 @@ function FieldInput({ field, value, onChange }) {
     <input
       className="input"
       type={field.type}
-      inputMode={isNumber ? 'decimal' : undefined}
       min={isNumber ? '0' : undefined}
       step={isNumber ? 'any' : undefined}
+      inputMode={field.digits ? 'numeric' : isNumber ? 'decimal' : undefined}
       minLength={isNameField(field) ? NAME_MIN : undefined}
-      maxLength={field.type === 'text' ? TEXT_MAX : field.maxLength}
+      maxLength={field.digits || (field.type === 'text' ? TEXT_MAX : field.maxLength)}
       placeholder={field.placeholder}
       autoCapitalize={field.type === 'text' ? capitalizeFor(field) : undefined}
       value={value}
@@ -58,6 +62,11 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [viewing, setViewing] = useState(null);
+
+  // No upload (label, Camera and Gallery) when the payment mode is Cash; a form may set its own rule with `uploadWhen`.
+  const showUploads = config.uploadWhen ? config.uploadWhen(form) : form.mode !== 'Cash';
+  const visibleUploads = showUploads ? uploads : [];
 
   const complete = config.fields.every((f) => f.optional || form[f.key].trim() !== '');
   const fieldOf = Object.fromEntries(config.fields.map((f) => [f.key, f]));
@@ -77,11 +86,15 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
     );
     const short = config.fields.find((f) => isNameField(f) && values[f.key] !== "" && values[f.key].length < NAME_MIN);
     if (short) return setError(`${stripUnit(short.label)} must be at least ${NAME_MIN} characters`);
+    const badDigits = config.fields.find((f) => f.digits && values[f.key] !== '' && values[f.key].length !== f.digits);
+    if (badDigits) return setError(`${stripUnit(badDigits.label)} must be exactly ${badDigits.digits} digits`);
     const message = config.validate?.(values);
     if (message) return setError(message);
     setBusy(true);
     try {
-      await onSave(editId, { ...values, ...files });
+      // an upload that is not asked for (e.g. payment screenshot with Cash) is not saved
+      const shown = visibleUploads;
+      await onSave(editId, { ...values, ...blankFiles(uploads), ...Object.fromEntries(shown.map((u) => [u.key, files[u.key]])) });
       reset();
     } catch (err) {
       setError(err.message); // e.g. the API rejected the entry
@@ -107,7 +120,26 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   const titleKeys = config.titleKeys || ['provider', 'number'];
   const present = (entry, key) => entry[key] !== undefined && entry[key] !== '';
   // The purchase date: the first date field that is not a due / valid-till date (falls back to the day it was saved).
-  const dateField = config.fields.find((f) => ['date', 'datetime-local'].includes(f.type) && f.key !== 'expiry' && !f.optional);
+  // Bills have no purchase date: they show the billing month, or else the due / valid-till date.
+  const dateField =
+    config.fields.find((f) => ['date', 'datetime-local'].includes(f.type) && f.key !== 'expiry' && !f.optional) ||
+    config.fields.find((f) => f.type === 'month') ||
+    config.fields.find((f) => f.key === 'expiry' && !f.optional);
+
+  // Grid columns follow the form: the main field, the date, the quantity (if any), the payment mode and the amount, each
+  // headed with that field's own label. A form can list its own `columns` (field keys) instead, e.g. From / To for trips.
+  const qtyKey = ['quantity', 'passengers'].find((k) => fieldOf[k]);
+  const columnKeys = (config.columns || [titleKeys[0] || config.fields[0].key, dateField ? dateField.key : '_saved', qtyKey, 'mode', 'amount'])
+    .filter((k) => k === '_saved' || fieldOf[k]);
+  const columns = columnKeys.map((key) => ({ key, field: fieldOf[key], label: key === '_saved' ? 'Date' : stripUnit(fieldOf[key].label) }));
+  const cell = (it, { key, field }) => {
+    if (key === '_saved') return new Date(it.date).toLocaleDateString();
+    if (!present(it, key)) return '—';
+    if (['date', 'datetime-local'].includes(field.type)) return new Date(it[key]).toLocaleDateString(); // date only, no time
+    if (key === 'quantity' && present(it, 'unit')) return `${it.quantity} ${it.unit}`;
+    return formatValue(field, it[key]);
+  };
+  const shareText = (it) => [title, ...columns.map((c) => `${c.label}: ${cell(it, c)}`)].join('\n');
 
   const sums = config.sums || (fieldOf.amount ? ['amount'] : []);
   const totals = sums.map((key) => {
@@ -123,11 +155,11 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
           {config.fields.map((f) => (
             <label className={`field${f.type === 'datetime-local' ? ' wide' : ''}`} key={f.key}>
               <span>{f.label}</span>
-              <FieldInput field={f} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: isNameField(f) ? cleanName(e.target.value) : e.target.value })} />
+              <FieldInput field={f} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: f.digits ? cleanDigits(e.target.value, f.digits) : isNameField(f) ? cleanName(e.target.value) : e.target.value })} />
             </label>
           ))}
         </div>
-        {uploads.map((u) => (
+        {visibleUploads.map((u) => (
           <UploadField
             key={u.key}
             label={u.label}
@@ -157,28 +189,25 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
           <table className="ledger records">
             <thead>
               <tr>
-                <th>Item Name</th><th>Purchase Date</th>
-                {fieldOf.quantity && <th>Quantity</th>}
-                {fieldOf.mode && <th>Mode</th>}
-                {fieldOf.amount && <th className="num">Amount</th>}
+                {columns.map((c) => <th key={c.key} className={c.field?.type === 'number' && !c.field.plain ? 'num' : undefined}>{c.label}</th>)}
                 <th />
               </tr>
             </thead>
             <tbody>
               {items.map((it) => {
-                const image = uploads.flatMap((u) => toArray(it[u.key]))[0];
-                const when = dateField && present(it, dateField.key) ? new Date(it[dateField.key]).toLocaleDateString() : new Date(it.date).toLocaleDateString();
+                const images = uploads.flatMap((u) => toArray(it[u.key]));
+                const image = images[0];
                 return (
                   <tr key={it.id}>
-                    <td>
-                      {image ? <img className="thumb mini" src={image} alt="" /> : null}
-                      <b>{present(it, titleKeys[0]) ? formatValue(fieldOf[titleKeys[0]] || {}, it[titleKeys[0]]) : '—'}</b>
-                    </td>
-                    <td>{when}</td>
-                    {fieldOf.quantity && <td>{present(it, 'quantity') ? `${it.quantity}${present(it, 'unit') ? ` ${it.unit}` : ''}` : '—'}</td>}
-                    {fieldOf.mode && <td>{present(it, 'mode') ? it.mode : '—'}</td>}
-                    {fieldOf.amount && <td className="num"><b>{present(it, 'amount') ? formatValue(fieldOf.amount, it.amount) : '—'}</b></td>}
+                    {columns.map((c, i) => (
+                      <td key={c.key} className={c.field?.type === 'number' && !c.field.plain ? 'num' : undefined}>
+                        {i === 0 && image ? <img className="thumb mini" src={image} alt="" /> : null}
+                        {i === 0 || c.key === 'amount' ? <b>{cell(it, c)}</b> : cell(it, c)}
+                      </td>
+                    ))}
                     <td className="acts">
+                      {image && <button className="x view" aria-label="View" title="View screenshot" onClick={() => setViewing({ images, title: `${title}: ${cell(it, columns[0])}`, text: shareText(it) })}>👁️ View</button>}
+                      <button className="x" aria-label="Share on WhatsApp or Instagram" title="Share" onClick={() => shareEntry(shareText(it), title, images)}>📤</button>
                       <button className="x" aria-label="Edit" onClick={() => startEdit(it)}>✏️</button>
                       <button className="x" aria-label="Delete" onClick={() => window.confirm('Delete this entry?') && remove(it.id)}>🗑️</button>
                     </td>
@@ -189,6 +218,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
           </table>
         </div>
       )}
+      {viewing && <ViewModal {...viewing} onClose={() => setViewing(null)} />}
     </>
   );
 }

@@ -16,6 +16,7 @@ const VEHICLE_SECTIONS = [
 const VEHICLE_FORMS = {
   petrol: {
     titleKeys: ['km'],
+    columns: ['_saved', 'km', 'liters', 'amount'],
     sums: ['amount', 'liters'],
     docLabel: 'Upload Bill',
     fields: [
@@ -26,6 +27,7 @@ const VEHICLE_FORMS = {
   },
   maintenance: {
     titleKeys: ['amount'],
+    columns: ['_saved', 'remark', 'amount'],
     submitLabel: 'Save',
     uploads: [
       { key: 'document', label: 'Upload Maintenance Bill' },
@@ -38,6 +40,7 @@ const VEHICLE_FORMS = {
   },
   damage: {
     titleKeys: ['amount'],
+    columns: ['_saved', 'amount', 'claim'],
     sums: ['amount', 'claim'],
     uploads: [{ key: 'images', label: 'Damage Images', multiple: true }],
     validate: (v) => (v.claim > v.amount ? 'Insurance claim cannot be more than the damage amount' : ''),
@@ -47,6 +50,7 @@ const VEHICLE_FORMS = {
     ],
   },
   insurance: {
+    columns: ['provider', 'number', 'amount', 'expiry'],
     docLabel: 'Upload Insurance Policy',
     fields: [
       { key: 'provider', label: 'Insurance Company', type: 'text' },
@@ -56,6 +60,7 @@ const VEHICLE_FORMS = {
     ],
   },
   puc: {
+    columns: ['number', 'amount', 'expiry'],
     docLabel: 'Upload PUC Certificate',
     fields: [
       { key: 'number', label: 'Certificate No', type: 'text' },
