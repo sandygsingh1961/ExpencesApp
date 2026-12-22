@@ -58,7 +58,6 @@ const VILLAGE_FORMS = {
     columns: ['category', 'provider', 'number', 'buyDate', 'quantity', 'mode', 'amount'],
   },
   trip: {
-    docLabel: 'Upload Ticket / Receipt',
     fields: [
       { key: 'provider', label: 'From (City)', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'To (Village)', type: 'text', capitalize: 'words' },
@@ -72,7 +71,6 @@ const VILLAGE_FORMS = {
   },
   money: {
     totalLabel: 'Total sent',
-    docLabel: 'Upload Transfer Receipt',
     fields: [
       { key: 'provider', label: 'Sent To', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Purpose', type: 'text', capitalize: 'sentences' },
@@ -96,7 +94,6 @@ const VILLAGE_FORMS = {
   },
   crops: {
     totalLabel: 'Total income',
-    docLabel: 'Upload Sale Receipt',
     fields: [
       { key: 'provider', label: 'Crop', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Buyer / Mandi', type: 'text', capitalize: 'words' },
@@ -119,7 +116,6 @@ const VILLAGE_FORMS = {
     ],
   },
   labour: {
-    docLabel: 'Upload Receipt',
     fields: [
       { key: 'provider', label: 'Worker Name', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Contact No', type: 'tel', optional: true },
@@ -131,7 +127,6 @@ const VILLAGE_FORMS = {
     ],
   },
   land: {
-    docLabel: 'Upload Bill / Receipt',
     fields: [
       { key: 'provider', label: 'Description', type: 'text', capitalize: 'sentences' },
       { key: 'number', label: 'Khata / Survey / Consumer No', type: 'text', optional: true },

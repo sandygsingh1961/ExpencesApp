@@ -4,6 +4,7 @@ import useRecords from '../hooks/useRecords.js';
 import { ACCOUNTS, buildLedger } from '../api/wallet.js';
 
 const money = (n) => `${n < 0 ? '−' : ''}₹${Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+const KINDS = [{ id: 'all', name: 'All', icon: '📒' }, { id: 'credit', name: 'Credit', icon: '▲' }, { id: 'debit', name: 'Debit', icon: '▼' }];
 const FILTERS = [{ id: 'all', name: 'All', icon: '📒' }, { id: 'bank', name: 'Account', icon: '🏦' }, { id: 'cash', name: 'Cash', icon: '💵' }];
 
 // Account balance and cash balance, a form to add money, and the ledger: balance before, the amount, balance now,
@@ -11,6 +12,7 @@ const FILTERS = [{ id: 'all', name: 'All', icon: '📒' }, { id: 'bank', name: '
 export default function WalletView({ menu }) {
   const { items, loading, error, reload, save, remove } = useRecords('wallet:ledger');
   const [filter, setFilter] = useState('all');
+  const [kindFilter, setKindFilter] = useState('all');
   const [form, setForm] = useState({ kind: 'credit', account: 'bank', amount: '', note: '' });
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,7 +23,7 @@ export default function WalletView({ menu }) {
     items.forEach((e) => { if (t[e.account]) t[e.account][e.kind] += Number(e.amount) || 0; });
     return t;
   }, [items]);
-  const shown = filter === 'all' ? rows : rows.filter((r) => r.account === filter);
+  const shown = rows.filter((r) => (filter === 'all' || r.account === filter) && (kindFilter === 'all' || r.kind === kindFilter));
 
   const add = async (e) => {
     e.preventDefault();
@@ -95,6 +97,7 @@ export default function WalletView({ menu }) {
       </form>
 
       <Chips items={FILTERS} value={filter} onChange={setFilter} />
+      <Chips items={KINDS} value={kindFilter} onChange={setKindFilter} />
 
       {shown.length === 0 ? (
         <p className="muted empty">No transactions yet. Add a credit, then every purchase paid by Cash or UPI is deducted here.</p>

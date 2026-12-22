@@ -20,7 +20,6 @@ const travelPay = [
 
 // Cab rides (Ola / Uber / Rapido) share one form.
 const rideForm = (types) => ({
-  docLabel: 'Upload Receipt',
   fields: [
     { key: 'provider', label: 'Pickup Location', type: 'text', capitalize: 'words' },
     { key: 'number', label: 'Drop Location', type: 'text', capitalize: 'words' },
@@ -67,7 +66,6 @@ const TRAVEL_FORMS = {
     ],
   },
   tourist: {
-    docLabel: 'Upload Receipt / Booking',
     fields: [
       { key: 'provider', label: 'Pickup Location', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Destination', type: 'text', capitalize: 'words' },

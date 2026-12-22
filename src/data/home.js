@@ -75,7 +75,6 @@ const HOME_FORMS = {
   otherBill: billForm('Bill Name', 'Reference No', [{ key: 'note', label: 'Description', type: 'text', optional: true }]),
   // Prepaid plans: the validity date drives the valid / expiring / expired status.
   recharge: {
-    docLabel: 'Upload Receipt',
     fields: [
       { key: 'provider', label: 'Operator / Provider', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Mobile / Customer No', type: 'tel' },
@@ -118,7 +117,6 @@ const HOME_FORMS = {
   },
   // Monthly help: who, for which month, how many days, what was paid.
   service: {
-    docLabel: 'Upload Receipt',
     fields: [
       { key: 'provider', label: 'Name', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Contact No', type: 'tel' },
