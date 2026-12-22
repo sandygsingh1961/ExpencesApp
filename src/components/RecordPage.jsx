@@ -9,9 +9,12 @@ const blankFiles = (uploads) => Object.fromEntries(uploads.map((u) => [u.key, u.
 const blankForm = (config) => Object.fromEntries(config.fields.map((f) => [f.key, f.defaultNow ? nowLocal() : '']));
 // A date-and-time input needs "YYYY-MM-DDTHH:mm"; older entries saved only a date.
 const editValue = (f, v) => (f.type === 'datetime-local' && v && !String(v).includes('T') ? `${v}T00:00` : String(v ?? ''));
-// Every text box takes 3 to 12 characters.
-export const TEXT_MIN = 3;
-export const TEXT_MAX = 12;
+// Every text box takes up to 15 characters (no minimum).
+export const TEXT_MAX = 15;
+// "Item" and "Shop ..." boxes: at least 2 characters; only letters, numbers, space, comma and / are accepted.
+const isNameField = (f) => f.type === 'text' && /^(Item|Shop)\b/.test(f.label);
+const NAME_MIN = 2;
+const cleanName = (v) => v.replace(/[^\p{L}\p{N} ,/]/gu, '');
 const toArray = (value) => [].concat(value || []);
 
 // Fields that hold codes (policy no, PNR, booking id ...) keep the all-capitals keyboard; names and places get
@@ -36,7 +39,7 @@ function FieldInput({ field, value, onChange }) {
       inputMode={isNumber ? 'decimal' : undefined}
       min={isNumber ? '0' : undefined}
       step={isNumber ? 'any' : undefined}
-      minLength={field.type === 'text' ? TEXT_MIN : undefined}
+      minLength={isNameField(field) ? NAME_MIN : undefined}
       maxLength={field.type === 'text' ? TEXT_MAX : field.maxLength}
       placeholder={field.placeholder}
       autoCapitalize={field.type === 'text' ? capitalizeFor(field) : undefined}
@@ -72,8 +75,8 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
     const values = Object.fromEntries(
       config.fields.map((f) => [f.key, f.type === 'number' && form[f.key] !== '' ? Number(form[f.key]) : form[f.key].trim()])
     );
-    const tooShort = config.fields.find((f) => f.type === 'text' && values[f.key] !== '' && values[f.key].length < TEXT_MIN);
-    if (tooShort) return setError(`${stripUnit(tooShort.label)} must be at least ${TEXT_MIN} characters`);
+    const short = config.fields.find((f) => isNameField(f) && values[f.key] !== "" && values[f.key].length < NAME_MIN);
+    if (short) return setError(`${stripUnit(short.label)} must be at least ${NAME_MIN} characters`);
     const message = config.validate?.(values);
     if (message) return setError(message);
     setBusy(true);
@@ -120,7 +123,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
           {config.fields.map((f) => (
             <label className={`field${f.type === 'datetime-local' ? ' wide' : ''}`} key={f.key}>
               <span>{f.label}</span>
-              <FieldInput field={f} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
+              <FieldInput field={f} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: isNameField(f) ? cleanName(e.target.value) : e.target.value })} />
             </label>
           ))}
         </div>

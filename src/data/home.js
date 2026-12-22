@@ -24,10 +24,12 @@ const HOME_SECTIONS = [
   { id: 'mobile', name: 'Mobile Recharge', icon: '📱', cat: 'bills', form: 'recharge' },
   { id: 'dth', name: 'DTH / OTT', icon: '📺', cat: 'bills', form: 'recharge' },
   { id: 'rent', name: 'Rent', icon: '🏠', cat: 'bills', form: 'rent' },
+  { id: 'other-bill', name: 'Other Bill', icon: '🧾', cat: 'bills', form: 'otherBill' },
   { id: 'utensils', name: 'Utensils', icon: '🍴', cat: 'household', form: 'purchase' },
   { id: 'appliances', name: 'Appliances', icon: '🔌', cat: 'household', form: 'purchase' },
   { id: 'furniture', name: 'Furniture', icon: '🛋️', cat: 'household', form: 'purchase' },
   { id: 'cleaning', name: 'Cleaning Supplies', icon: '🧹', cat: 'household', form: 'grocery' },
+  { id: 'other-household', name: 'Others', icon: '📦', cat: 'household', form: 'householdOther' },
   { id: 'maid', name: 'Maid', icon: '🧼', cat: 'staff', form: 'service' },
   { id: 'cook', name: 'Cook', icon: '👨‍🍳', cat: 'staff', form: 'service' },
   { id: 'laundry', name: 'Laundry', icon: '👕', cat: 'staff', form: 'service' },
@@ -55,6 +57,8 @@ const HOME_FORMS = {
   water: billForm('Water Board', 'Connection No'),
   internet: billForm('Provider', 'Customer ID', [{ key: 'plan', label: 'Plan', type: 'text', optional: true }]),
   rent: billForm('Landlord', 'Property / Flat'),
+  // Any bill that has no menu of its own (insurance premium, school fee, club, newspaper ...)
+  otherBill: billForm('Bill Name', 'Reference No', [{ key: 'note', label: 'Description', type: 'text', optional: true }]),
   // Prepaid plans: the validity date drives the valid / expiring / expired status.
   recharge: {
     docLabel: 'Upload Receipt',
@@ -78,6 +82,22 @@ const HOME_FORMS = {
       { key: 'buyDate', label: 'Purchase Date', type: 'datetime-local', defaultNow: true },
       { key: 'quantity', label: 'Quantity', type: 'number', plain: true },
       { key: 'amount', label: 'Amount (₹)', type: 'number' },
+      { key: 'expiry', label: 'Warranty Till', type: 'date', optional: true },
+      payMode,
+    ],
+  },
+  // Anything for the house that has no menu of its own: same as a one-off buy plus an optional note and a category.
+  householdOther: {
+    expiryLabel: 'Warranty till',
+    docLabel: 'Upload Bill',
+    fields: [
+      { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
+      { key: 'category', label: 'Type', type: 'select', options: ['Repair', 'Decor', 'Tools', 'Garden', 'Pooja', 'Electrical', 'Plumbing', 'Other'], optional: true },
+      { key: 'number', label: 'Shop / Brand', type: 'text', capitalize: 'words' },
+      { key: 'buyDate', label: 'Purchase Date', type: 'datetime-local', defaultNow: true },
+      { key: 'quantity', label: 'Quantity', type: 'number', plain: true },
+      { key: 'amount', label: 'Amount (₹)', type: 'number' },
+      { key: 'note', label: 'Description', type: 'text', optional: true },
       { key: 'expiry', label: 'Warranty Till', type: 'date', optional: true },
       payMode,
     ],

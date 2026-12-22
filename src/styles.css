@@ -96,7 +96,6 @@ h1 { text-align: center; font-size: 26px; }
 .content h3 { margin: 20px 0 10px; }
 .profile { text-align: center; padding-top: 24px; }
 .profile .muted { margin-top: 4px; }
-}
 .del-menu { margin-top: 24px; color: var(--danger); }
 .back { margin-bottom: 4px; }
 
@@ -244,3 +243,44 @@ h1 { text-align: center; font-size: 26px; }
 .records td:nth-child(n+2) { white-space: nowrap; text-align: left; }
 .records td.num { text-align: right; }
 .thumb.mini { width: 28px; height: 28px; margin-right: 8px; vertical-align: middle; }
+
+/* ---------- Field design (all forms) ---------- */
+.form-card {
+  position: relative; padding: 20px 16px 16px; border: 1px solid var(--border); border-radius: 20px; overflow: hidden;
+}
+.form-card::before { /* coloured accent strip that follows the day's theme */
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+.field { gap: 6px; }
+.field > span {
+  color: var(--text); opacity: .75; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding-left: 2px;
+}
+.field .input {
+  min-height: 48px; padding: 12px 14px; font-size: 15px; color: var(--text); background: var(--bg);
+  border: 1.5px solid var(--border); border-radius: 14px; outline: none;
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+.field .input::placeholder { color: var(--muted); opacity: .7; }
+.field .input:hover { border-color: var(--primary); }
+.field .input:focus {
+  border-color: var(--primary); background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+.field select.input {
+  padding-right: 40px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 14px 9px;
+}
+.field input[type='date'], .field input[type='datetime-local'], .field input[type='month'] { background-color: var(--bg); }
+.field input[type='date']:focus, .field input[type='datetime-local']:focus, .field input[type='month']:focus,
+.field select.input:focus { background-color: var(--surface); }
+.field input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .6; }
+.field input[type='number'] { font-variant-numeric: tabular-nums; }
+.upload {
+  background: var(--primary-soft); border: 2px dashed var(--primary); border-radius: 14px; padding: 14px;
+  transition: transform .15s, background-color .2s;
+}
+.upload:hover { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.upload:active { transform: scale(.97); }
+.shot img { border: 2px solid var(--border); border-radius: 12px; }
+.actions .btn { border-radius: 14px; min-height: 48px; font-weight: 700; letter-spacing: .3px; }
