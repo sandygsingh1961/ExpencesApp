@@ -31,7 +31,7 @@ export async function syncExpense({ refId, values, source, note }) {
     if (existing) await recordsApi.remove(existing.id);
     return;
   }
-  const data = { kind: 'debit', account, amount, source, note, refId: String(refId) };
+  const data = { kind: 'debit', account, amount, source, note, refId: String(refId), ...(account === 'bank' && { mode: values.mode }) }; // Account entries show how they were paid
   if (existing) await recordsApi.update(existing.id, data);
   else await recordsApi.create(LEDGER_KEY, data);
 }

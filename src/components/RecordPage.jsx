@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import UploadField from './UploadField.jsx';
 import ViewModal from './ViewModal.jsx';
 import { shareEntry } from '../utils/share.js';
+import { downloadXlsx } from '../utils/xlsx.js';
 import { formatValue, isValidEntry, nowLocal, stripUnit } from '../utils/records.js';
 
 // A form config is { fields, docLabel | uploads, titleKeys, sums, submitLabel, validate, expiryLabel }.
@@ -35,7 +36,7 @@ const capitalizeFor = (field) => field.capitalize || (CODE_KEYS.has(field.key) ?
 function FieldInput({ field, value, onChange }) {
   if (field.type === 'select') {
     return (
-      <select className="input" value={value} onChange={onChange}>
+      <select className="input" name={field.key} autoComplete="off" value={value} onChange={onChange} onInput={onChange}>
         <option value="">Select</option>
         {field.options.map((o) => <option key={o}>{o}</option>)}
       </select>
@@ -69,10 +70,46 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(null);
+  const formRef = useRef(null);
 
   // The payment screenshot (label, Camera and Gallery) shows only when a non-cash payment mode is chosen.
   const paidOnline = Boolean(form.mode) && form.mode !== 'Cash';
-  const visibleUploads = uploads.filter((u) => !u.payment || paidOnline);
+  // With Cash chosen no upload at all is shown (payment screenshot, damage photos ...) and nothing is saved from them.
+  const visibleUploads = uploads.filter((u) => (u.payment ? paidOnline : form.mode !== 'Cash'));
+
+  // After the app was left (another site, the camera, a restored tab) the browser can show a dropdown value that the
+  // page state does not have. Read the dropdowns back whenever the app is shown again, so the upload boxes always
+  // match what the person sees.
+  useEffect(() => {
+    const sync = () => {
+      const el = formRef.current?.elements;
+      if (!el) return;
+      setForm((f) => {
+        let next = f;
+        config.fields.forEach((fd) => {
+          const node = fd.type === 'select' ? el[fd.key] : null;
+          if (node && node.value !== f[fd.key]) next = { ...next, [fd.key]: node.value };
+        });
+        return next;
+      });
+    };
+    const onVisible = () => { if (!document.hidden) sync(); };
+    window.addEventListener('pageshow', sync);
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('pageshow', sync);
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [config]);
+
+  // Pictures of an upload that is hidden are dropped, so choosing Cash can never leave one behind.
+  useEffect(() => {
+    if (uploads.some((u) => !visibleUploads.includes(u) && (u.multiple ? files[u.key]?.length : files[u.key]))) {
+      setFiles((f) => ({ ...f, ...Object.fromEntries(uploads.filter((u) => !visibleUploads.includes(u)).map((u) => [u.key, u.multiple ? [] : null])) }));
+    }
+  }, [form.mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const complete = config.fields.every((f) => f.optional || form[f.key].trim() !== '');
   const fieldOf = Object.fromEntries(config.fields.map((f) => [f.key, f]));
@@ -150,6 +187,15 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   };
   const shareText = (it) => [title, ...columns.map((c) => `${c.label}: ${cell(it, c)}`)].join('\n');
 
+  // The grid as an Excel file: the same columns and rows, amounts as numbers, and a total row.
+  const exportExcel = () => {
+    const numeric = (it, c) => (c.field?.type === 'number' && present(it, c.key) && !(c.key === 'quantity' && present(it, 'unit')) ? Number(it[c.key]) : cell(it, c));
+    const rows = [columns.map((c) => c.label), ...items.map((it) => columns.map((c) => numeric(it, c)))];
+    const amountAt = columns.findIndex((c) => c.key === 'amount');
+    if (amountAt >= 0) rows.push(columns.map((c, i) => (i === 0 ? 'Total' : i === amountAt ? items.reduce((t, it) => t + (Number(it.amount) || 0), 0) : '')));
+    downloadXlsx(`${title.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || 'Spences'} ${new Date().toISOString().slice(0, 10)}`, title.replace(/[^\p{L}\p{N} ]+/gu, '').trim() || 'Sheet1', rows);
+  };
+
   const sums = config.sums || (fieldOf.amount ? ['amount'] : []);
   const totals = sums.map((key) => {
     const sum = items.reduce((t, it) => t + (Number(it[key]) || 0), 0);
@@ -159,7 +205,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   return (
     <>
       <div className="page-head"><h3>{title}</h3></div>
-      <form className="form-card" onSubmit={submit} noValidate>
+      <form className="form-card" ref={formRef} autoComplete="off" onSubmit={submit} noValidate>
         <div className="field-grid">
           {config.fields.map((f) => (
             <label className={`field${f.type === 'datetime-local' ? ' wide' : ''}`} key={f.key}>
@@ -194,6 +240,8 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
       {items.length === 0 ? (
         <p className="muted empty">No entries yet.</p>
       ) : (
+        <>
+        <div className="grid-tools"><button type="button" className="btn ghost small" onClick={exportExcel}>⬇️ Download Excel</button></div>
         <div className="ledger-wrap">
           <table className="ledger records">
             <thead>
@@ -210,7 +258,6 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
                   <tr key={it.id}>
                     {columns.map((c, i) => (
                       <td key={c.key} className={c.field?.type === 'number' && !c.field.plain ? 'num' : undefined}>
-                        {i === 0 && image ? <img className="thumb mini" src={image} alt="" /> : null}
                         {i === 0 || c.key === 'amount' ? <b>{cell(it, c)}</b> : cell(it, c)}
                       </td>
                     ))}
@@ -226,6 +273,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
             </tbody>
           </table>
         </div>
+        </>
       )}
       {viewing && <ViewModal {...viewing} onClose={() => setViewing(null)} />}
     </>

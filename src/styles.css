@@ -299,3 +299,16 @@ h1 { text-align: center; font-size: 26px; }
 .seg button { padding: 12px 8px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text); font-weight: 700; font-size: 13px; }
 .seg button.credit.on { background: var(--ok); border-color: var(--ok); color: var(--on-primary); }
 .seg button.debit.on { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
+
+.grid-tools { display: flex; justify-content: flex-end; margin-top: 8px; }
+.btn.small { padding: 8px 14px; min-height: 0; font-size: 13px; width: auto; }
+
+.card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.card-actions button { padding: 8px 4px; border-radius: 10px; border: 1.5px solid; font-weight: 700; font-size: 12px; background: var(--surface); }
+.card-actions .credit { color: var(--ok); border-color: var(--ok); }
+.card-actions .debit { color: var(--danger); border-color: var(--danger); }
+.wallet-form.credit { border-top: 4px solid var(--ok); }
+.wallet-form.debit { border-top: 4px solid var(--danger); }
+.form-title { font-size: 15px; }
+.wallet-form.credit .form-title { color: var(--ok); }
+.wallet-form.debit .form-title { color: var(--danger); }

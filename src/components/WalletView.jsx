@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Chips from './Chips.jsx';
 import useRecords from '../hooks/useRecords.js';
 import { ACCOUNTS, buildLedger } from '../api/wallet.js';
 
+const ACCOUNT_MODES = ['UPI', 'NetBanking', 'Cheque', 'Card', 'Other']; // how an Account entry was made (Cash has none)
 const money = (n) => `${n < 0 ? '−' : ''}₹${Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const KINDS = [{ id: 'all', name: 'All', icon: '📒' }, { id: 'credit', name: 'Credit', icon: '▲' }, { id: 'debit', name: 'Debit', icon: '▼' }];
 const FILTERS = [{ id: 'all', name: 'All', icon: '📒' }, { id: 'bank', name: 'Account', icon: '🏦' }, { id: 'cash', name: 'Cash', icon: '💵' }];
@@ -13,7 +14,7 @@ export default function WalletView({ menu }) {
   const { items, loading, error, reload, save, remove } = useRecords('wallet:ledger');
   const [filter, setFilter] = useState('all');
   const [kindFilter, setKindFilter] = useState('all');
-  const [form, setForm] = useState({ kind: 'credit', account: 'bank', amount: '', note: '' });
+  const [form, setForm] = useState({ kind: 'credit', account: 'bank', mode: '', amount: '', note: '' });
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const { rows, balance } = useMemo(() => buildLedger(items), [items]);
@@ -25,6 +26,15 @@ export default function WalletView({ menu }) {
   }, [items]);
   const shown = rows.filter((r) => (filter === 'all' || r.account === filter) && (kindFilter === 'all' || r.kind === kindFilter));
 
+  // The Credit / Debit buttons on a balance card pick the entry type and the account, then jump to the form.
+  const formRef = useRef(null);
+  const start = (kind, account) => {
+    setForm((f) => ({ ...f, kind, account, mode: '' }));
+    setMessage('');
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    formRef.current?.querySelector('input[type=number]')?.focus({ preventScroll: true });
+  };
+
   const add = async (e) => {
     e.preventDefault();
     const amount = Number(form.amount);
@@ -33,8 +43,8 @@ export default function WalletView({ menu }) {
     try {
       const note = form.note.trim();
       await save(null, form.kind === 'credit'
-        ? { kind: 'credit', account: form.account, amount, note: note || 'Money added' }
-        : { kind: 'debit', account: form.account, amount, source: 'Manual debit', note: note || 'Money spent' });
+        ? { kind: 'credit', account: form.account, amount, ...(form.mode && { mode: form.mode }), note: note || 'Money added' }
+        : { kind: 'debit', account: form.account, amount, ...(form.mode && { mode: form.mode }), source: 'Manual debit', note: note || 'Money spent' });
       setForm({ ...form, amount: '', note: '' });
       setMessage('');
     } catch (err) {
@@ -63,11 +73,16 @@ export default function WalletView({ menu }) {
             <small>{icon} {ACCOUNTS[id]} balance</small>
             <b>{money(balance[id])}</b>
             <small className="cd"><span className="in">▲ Credit {money(totals[id].credit)}</span> · <span className="out">▼ Debit {money(totals[id].debit)}</span></small>
+            <div className="card-actions">
+              <button type="button" className="credit" onClick={() => start('credit', id)}>＋ Credit</button>
+              <button type="button" className="debit" onClick={() => start('debit', id)}>－ Debit</button>
+            </div>
           </div>
         ))}
       </div>
 
-      <form className="form-card" onSubmit={add} noValidate>
+      <form className={`form-card wallet-form ${form.kind}`} ref={formRef} onSubmit={add} noValidate>
+        <h4 className="form-title">{form.kind === 'credit' ? '▲ Credit' : '▼ Debit'} · {ACCOUNTS[form.account]}</h4>
         <div className="field-grid">
           <div className="field wide">
             <span>Entry</span>
@@ -79,10 +94,19 @@ export default function WalletView({ menu }) {
           </div>
           <label className="field">
             <span>{form.kind === 'credit' ? 'Add money to' : 'Take money from'}</span>
-            <select className="input" value={form.account} onChange={(e) => setForm({ ...form, account: e.target.value })}>
+            <select className="input" value={form.account} onChange={(e) => setForm({ ...form, account: e.target.value, mode: '' })}>
               {Object.entries(ACCOUNTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
+          {form.account === 'bank' && (
+            <label className="field">
+              <span>Mode (optional)</span>
+              <select className="input" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>
+                <option value="">Select</option>
+                {ACCOUNT_MODES.map((m) => <option key={m}>{m}</option>)}
+              </select>
+            </label>
+          )}
           <label className="field">
             <span>Amount (₹)</span>
             <input className="input" type="number" inputMode="decimal" min="0" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
@@ -114,6 +138,7 @@ export default function WalletView({ menu }) {
                   <td>
                     <b>{r.kind === 'credit' ? 'Credit' : r.source}</b>
                     {r.note && r.note !== r.source && <small>{r.note}</small>}
+                    {r.mode && <small>{r.mode}</small>}
                   </td>
                   <td>{ACCOUNTS[r.account]}</td>
                   <td>{money(r.before)}</td>
