@@ -10,7 +10,7 @@ const toFile = async (src, name) => {
 export async function shareEntry(text, title, images = []) {
   try {
     if (navigator.share) {
-      const files = await Promise.all(images.map((src, i) => toFile(src, `spences-${i + 1}`)));
+      const files = await Promise.all(images.map((src, i) => toFile(src, `expences-${i + 1}`)));
       const data = files.length && navigator.canShare?.({ files }) ? { title, text, files } : { title, text };
       await navigator.share(data);
       return;

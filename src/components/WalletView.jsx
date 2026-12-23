@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import Chips from './Chips.jsx';
 import { numberProblem } from '../utils/validate.js';
 import ExcelTools from './ExcelTools.jsx';
+import { GridSearch, Pager, SortTh } from './GridTools.jsx';
+import useGrid from '../hooks/useGrid.js';
 import useRecords from '../hooks/useRecords.js';
 import { ACCOUNTS, buildLedger } from '../api/wallet.js';
 
@@ -26,7 +28,19 @@ export default function WalletView({ menu }) {
     items.forEach((e) => { if (t[e.account]) t[e.account][e.kind] += Number(e.amount) || 0; });
     return t;
   }, [items]);
-  const shown = rows.filter((r) => (filter === 'all' || r.account === filter) && (kindFilter === 'all' || r.kind === kindFilter));
+  const byChips = useMemo(() => rows.filter((r) => (filter === 'all' || r.account === filter) && (kindFilter === 'all' || r.kind === kindFilter)), [rows, filter, kindFilter]);
+  const whenOf = (r) => new Date(r.date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const whereOf = (r) => `${r.kind === 'credit' ? 'Credit' : r.source || ''} ${r.note && r.note !== r.source ? r.note : ''} ${r.mode || ''}`.trim();
+  const columns = useMemo(() => [
+    { key: 'date', label: 'Date & time', value: (r) => new Date(r.date).getTime(), text: whenOf },
+    { key: 'where', label: 'Where', value: (r) => whereOf(r), text: whereOf },
+    { key: 'from', label: 'From', value: (r) => ACCOUNTS[r.account], text: (r) => ACCOUNTS[r.account] },
+    { key: 'before', label: 'Previous', value: (r) => r.before, text: (r) => money(r.before) },
+    { key: 'change', label: 'Amount', value: (r) => r.change, text: (r) => `${r.kind} ${money(Math.abs(r.change))}` },
+    { key: 'after', label: 'Balance now', value: (r) => r.after, text: (r) => money(r.after) },
+  ], []);
+  const grid = useGrid(byChips, columns);
+  const shown = grid.all; // the chips, the search and the sort applied; every page
 
   // The Credit / Debit buttons on a balance card pick the entry type and the account, then jump to the form.
   const formRef = useRef(null);
@@ -130,6 +144,7 @@ export default function WalletView({ menu }) {
         <p className="muted empty">No transactions yet. Add a credit, then every purchase paid by Cash or UPI is deducted here.</p>
       ) : (
         <>
+        <GridSearch grid={grid} />
         <ExcelTools
           title="Wallet"
           rows={[
@@ -140,10 +155,10 @@ export default function WalletView({ menu }) {
         <div className="ledger-wrap">
           <table className="ledger">
             <thead>
-              <tr><th>Date &amp; time</th><th>Where</th><th>From</th><th>Previous</th><th>Amount</th><th>Balance now</th><th /></tr>
+              <tr>{columns.map((c) => <SortTh key={c.key} grid={grid} col={c} />)}<th /></tr>
             </thead>
             <tbody>
-              {shown.map((r) => (
+              {grid.rows.map((r) => (
                 <tr key={r.id}>
                   <td>{new Date(r.date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</td>
                   <td>
@@ -165,6 +180,7 @@ export default function WalletView({ menu }) {
             </tbody>
           </table>
         </div>
+        <Pager grid={grid} />
         </>
       )}
     </>

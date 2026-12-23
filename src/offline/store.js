@@ -1,5 +1,6 @@
 // Small key-value store on the device. IndexedDB holds the data (it takes many megabytes, so pictures fit);
 // where IndexedDB is not available (private tabs, tests) it falls back to localStorage, then to memory.
+// The database name keeps its original spelling on purpose: renaming it would hide changes that are still waiting to upload on phones already using the app.
 const DB = 'spences-offline', TABLE = 'kv';
 const memory = new Map();
 let dbPromise;

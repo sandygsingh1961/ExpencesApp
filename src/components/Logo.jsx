@@ -1,8 +1,8 @@
-// The Spences Management logo: a rounded badge in the day's theme colours with a bold S and a small dot (a coin).
+// The Expences Management logo: a rounded badge in the day's theme colours with a bold S and a small dot (a coin).
 // `size` is the badge in pixels. `Brand` adds the name beside it (or under it with `stacked`).
 export function LogoMark({ size = 48, className = '' }) {
   return (
-    <svg className={`logo-mark ${className}`} width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Spences Management logo">
+    <svg className={`logo-mark ${className}`} width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Expences Management logo">
       <defs>
         <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--primary)" />
@@ -24,7 +24,7 @@ export default function Brand({ size = 48, stacked = false, light = false }) {
     <div className={`brand${stacked ? ' stacked' : ''}${light ? ' light' : ''}`}>
       <LogoMark size={size} />
       <div className="brand-text">
-        <b>Spences</b>
+        <b>Expences</b>
         <small>MANAGEMENT</small>
       </div>
     </div>

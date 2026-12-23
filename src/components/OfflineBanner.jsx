@@ -12,7 +12,7 @@ export default function OfflineBanner() {
     const blob = new Blob([await backupJson()], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `spences-offline-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `expences-offline-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };

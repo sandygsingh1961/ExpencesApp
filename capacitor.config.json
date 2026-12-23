@@ -1,6 +1,6 @@
 {
-  "appId": "com.spences.management",
-  "appName": "Spences Management",
+  "appId": "com.expences.management",
+  "appName": "Expences Management",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

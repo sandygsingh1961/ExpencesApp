@@ -9,7 +9,7 @@ const MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 // screen says why.
 export default function ExcelTools({ title, rows }) {
   const [note, setNote] = useState('');
-  const clean = title.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || 'Spences';
+  const clean = title.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || 'Expences';
   const name = `${clean} ${new Date().toISOString().slice(0, 10)}`;
   const sheet = clean.slice(0, 31) || 'Sheet1';
 

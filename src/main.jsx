@@ -18,11 +18,6 @@ createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <AuthProvider>
       <App />
-      <div className="desktop-note">
-        This app is designed for mobile devices only.
-        <br />
-        Please open it on your phone.
-      </div>
     </AuthProvider>
   </BrowserRouter>
 );

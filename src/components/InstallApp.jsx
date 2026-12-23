@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// "Install app": adds Spences Management to the phone's home screen so it opens like an app, full screen and offline.
+// "Install app": adds Expences Management to the phone's home screen so it opens like an app, full screen and offline.
 //  - Android / Chrome: the browser offers an install prompt; this shows a button for it.
 //  - iPhone / iPad (Safari has no prompt): shows the two steps (Share, then Add to Home Screen).
 //  - Already installed (opened from the home screen): shows nothing.

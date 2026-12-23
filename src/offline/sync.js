@@ -131,7 +131,7 @@ export async function discardFailed(index) {
 /** Everything waiting on this device, as a file the user can keep. */
 export async function backupJson() {
   await loadOutbox();
-  return JSON.stringify({ app: 'Spences Management', savedAt: new Date().toISOString(), waitingToSync: outbox, failed: (await store.get(FAILED)) || [] }, null, 2);
+  return JSON.stringify({ app: 'Expences Management', savedAt: new Date().toISOString(), waitingToSync: outbox, failed: (await store.get(FAILED)) || [] }, null, 2);
 }
 
 // ---- connection ----

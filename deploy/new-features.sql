@@ -1,5 +1,5 @@
 /* ============================================================================
-   Spences - database script for the features added in the last 4 commits
+   Expences - database script for the features added in the last 4 commits
    Target: SQL Server (the API is .NET Core). Safe to re-run (idempotent).
 
    New in the app                         Database impact

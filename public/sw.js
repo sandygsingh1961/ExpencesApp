@@ -1,6 +1,6 @@
 // Service worker: keeps the app itself (page, scripts, styles, icons) on the phone so it opens with no connection.
 // The data is not cached here: the app keeps it in IndexedDB and uploads offline changes by itself (src/offline).
-const CACHE = 'spences-shell-v1';
+const CACHE = 'expences-shell-v1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'])).then(() => self.skipWaiting()));

@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.spences.management"
+    namespace "com.expences.management"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.spences.management"
+        applicationId "com.expences.management"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Spences Management</string>
-    <string name="title_activity_main">Spences Management</string>
-    <string name="package_name">com.spences.management</string>
-    <string name="custom_url_scheme">com.spences.management</string>
+    <string name="app_name">Expences Management</string>
+    <string name="title_activity_main">Expences Management</string>
+    <string name="package_name">com.expences.management</string>
+    <string name="custom_url_scheme">com.expences.management</string>
 </resources>

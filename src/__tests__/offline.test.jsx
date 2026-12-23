@@ -233,7 +233,7 @@ describe('the file and the phone copy', () => {
     online(false);
     await recordsApi.create(K, veg('Onion'));
     const file = JSON.parse(await backupJson());
-    expect(file.app).toBe('Spences Management');
+    expect(file.app).toBe('Expences Management');
     expect(file.waitingToSync).toHaveLength(1);
     expect(file.waitingToSync[0]).toMatchObject({ type: 'create', key: K });
   });

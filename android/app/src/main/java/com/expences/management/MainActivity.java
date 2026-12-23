@@ -1,4 +1,4 @@
-package com.spences.management;
+package com.expences.management;
 
 import com.getcapacitor.BridgeActivity;
 

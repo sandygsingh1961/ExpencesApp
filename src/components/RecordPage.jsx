@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import UploadField from './UploadField.jsx';
 import ViewModal from './ViewModal.jsx';
 import { validateForm } from '../utils/validate.js';
 import { shareEntry } from '../utils/share.js';
 import ExcelTools from './ExcelTools.jsx';
+import { GridSearch, Pager, SortTh } from './GridTools.jsx';
+import useGrid from '../hooks/useGrid.js';
 import { formatValue, isValidEntry, parseDate, nowLocal, stripUnit } from '../utils/records.js';
 
 // A form config is { fields, docLabel | uploads, titleKeys, sums, submitLabel, validate, expiryLabel }.
@@ -171,7 +173,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   const vendorKey = config.fields.find((f) => f.type === 'text' && /^Shop\b|Vendor/.test(f.label))?.key;
   const withVendor = vendorKey && !baseKeys.includes(vendorKey) ? [baseKeys[0], vendorKey, ...baseKeys.slice(1)] : baseKeys;
   const columnKeys = withVendor.filter((k) => k === '_saved' || fieldOf[k]);
-  const columns = columnKeys.map((key) => ({ key, field: fieldOf[key], label: key === '_saved' ? 'Date' : stripUnit(fieldOf[key].label) }));
+  const baseColumns = columnKeys.map((key) => ({ key, field: fieldOf[key], label: key === '_saved' ? 'Date' : stripUnit(fieldOf[key].label) }));
   const cell = (it, { key, field }) => {
     if (key === '_saved') return new Date(it.date).toLocaleDateString();
     if (!present(it, key)) return '—';
@@ -179,14 +181,25 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
     if (key === 'quantity' && present(it, 'unit')) return `${it.quantity} ${it.unit}`;
     return formatValue(field, it[key]);
   };
+  // What each column sorts by (a real number or date, not the text) and what the search looks at (the text shown).
+  const sortValue = (it, { key, field }) => {
+    if (key === '_saved') return new Date(it.date).getTime();
+    if (!present(it, key)) return null;
+    if (field.type === 'number') return Number(it[key]);
+    if (['date', 'datetime-local'].includes(field.type)) return parseDate(it[key]).getTime();
+    if (field.type === 'month') return parseDate(`${it[key]}-01`).getTime();
+    return String(it[key]);
+  };
+  const columns = useMemo(() => baseColumns.map((c) => ({ ...c, value: (it) => sortValue(it, c), text: (it) => cell(it, c) })), [config]); // eslint-disable-line react-hooks/exhaustive-deps
+  const grid = useGrid(items, columns);
   const shareText = (it) => [title, ...columns.map((c) => `${c.label}: ${cell(it, c)}`)].join('\n');
 
   // The grid as table rows for Excel: the same columns and rows, amounts as numbers, and a total row.
   const excelRows = () => {
     const numeric = (it, c) => (c.field?.type === 'number' && present(it, c.key) && !(c.key === 'quantity' && present(it, 'unit')) ? Number(it[c.key]) : cell(it, c));
-    const rows = [columns.map((c) => c.label), ...items.map((it) => columns.map((c) => numeric(it, c)))];
+    const rows = [columns.map((c) => c.label), ...grid.all.map((it) => columns.map((c) => numeric(it, c)))]; // what the search and sort show, every page
     const amountAt = columns.findIndex((c) => c.key === 'amount');
-    if (amountAt >= 0) rows.push(columns.map((c, i) => (i === 0 ? 'Total' : i === amountAt ? items.reduce((t, it) => t + (Number(it.amount) || 0), 0) : '')));
+    if (amountAt >= 0) rows.push(columns.map((c, i) => (i === 0 ? 'Total' : i === amountAt ? grid.all.reduce((t, it) => t + (Number(it.amount) || 0), 0) : '')));
     return rows;
   };
 
@@ -235,17 +248,18 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
         <p className="muted empty">No entries yet.</p>
       ) : (
         <>
+        <GridSearch grid={grid} />
         <ExcelTools title={title} rows={excelRows()} />
         <div className="ledger-wrap">
           <table className="ledger records">
             <thead>
               <tr>
-                {columns.map((c) => <th key={c.key} className={c.field?.type === 'number' && !c.field.plain ? 'num' : undefined}>{c.label}</th>)}
+                {columns.map((c) => <SortTh key={c.key} grid={grid} col={c} className={c.field?.type === 'number' && !c.field.plain ? 'num' : undefined} />)}
                 <th />
               </tr>
             </thead>
             <tbody>
-              {items.map((it) => {
+              {grid.rows.map((it) => {
                 const images = uploads.flatMap((u) => toArray(it[u.key]));
                 const image = images[0];
                 return (
@@ -264,9 +278,11 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
                   </tr>
                 );
               })}
+              {grid.total === 0 && <tr><td colSpan={columns.length + 1} className="muted no-match">No entries match “{grid.query}”.</td></tr>}
             </tbody>
           </table>
         </div>
+        <Pager grid={grid} />
         </>
       )}
       {viewing && <ViewModal {...viewing} onClose={() => setViewing(null)} />}

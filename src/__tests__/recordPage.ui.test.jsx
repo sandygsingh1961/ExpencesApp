@@ -218,7 +218,7 @@ describe('The grid', () => {
 
   it('shows Item, Shop / Vendor, date only (no time), Quantity, Mode and Amount, and a total', () => {
     setup('home', 'vegetable', { items: rows });
-    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent.replace(/[↕▲▼]/g, ''));
     expect(heads).toEqual(['Item', 'Shop / Vendor', 'Purchase Date', 'Quantity', 'Payment Mode', 'Amount', '']);
     const first = screen.getAllByRole('row')[1];
     expect(first.textContent).toContain('Tomato');

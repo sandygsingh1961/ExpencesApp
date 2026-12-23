@@ -1,4 +1,4 @@
-# Spences Management on a phone
+# Expences Management on a phone
 
 Two ways to get it as an app. Both need the website to be served over **HTTPS** (see `deploy/`).
 
@@ -6,11 +6,11 @@ Two ways to get it as an app. Both need the website to be served over **HTTPS** 
 - **Android (Chrome):** open the site, log in, open the profile (top right) and tap **Install**, or Chrome menu `⋮` > **Install app**.
 - **iPhone (Safari):** tap **Share** > **Add to Home Screen** > **Add**.
 
-It opens full screen from the home screen with the Spences logo, and keeps working offline (changes upload when the internet is back).
+It opens full screen from the home screen with the Expences logo, and keeps working offline (changes upload when the internet is back).
 Open it once while online first, so the app files are saved on the phone.
 
 ## 2. A real Android app file (APK)
-The project is already wrapped with Capacitor (`android/` folder, app id `com.spences.management`).
+The project is already wrapped with Capacitor (`android/` folder, app id `com.expences.management`).
 It opens your live HTTPS site inside a native app, so login, the API and offline sync behave exactly as in the browser.
 
 Needed once on your computer: **Node 18+**, **JDK 17** and **Android Studio** (or just the Android command-line SDK).

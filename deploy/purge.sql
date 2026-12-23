@@ -1,5 +1,5 @@
 /* ============================================================================
-   Spences - purge script (SQL Server)
+   Expences - purge script (SQL Server)
    Tables of the API (EF Core): Users, OtpCodes, Records, Items, Menus, Uploads.
    Deleting a User also deletes their Records, Items, Menus and Uploads rows (cascade).
 
