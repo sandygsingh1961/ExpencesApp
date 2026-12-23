@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const target = loadEnv(mode, process.cwd(), '').VITE_API_URL;
   return {
     plugins: [react()],
+    test: { environment: 'jsdom', globals: true, setupFiles: ['./src/__tests__/setup.js'], include: ['src/__tests__/**/*.test.{js,jsx}'] },
     server: target ? { proxy: { '/api': { target, changeOrigin: true, secure: false } } } : {},
   };
 });

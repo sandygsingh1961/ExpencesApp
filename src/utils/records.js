@@ -1,6 +1,13 @@
 // Helpers shared by the record form and the entry list.
 
 const DAY = 864e5;
+
+// "2026-12-22" must mean that day where the person is. new Date('2026-12-22') is midnight UTC, which is the evening
+// before in America and 05:30 in India, and that makes "due yesterday" look like "due today".
+export const parseDate = (v) => {
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(v);
+};
 const today = () => new Date().setHours(0, 0, 0, 0);
 
 // Current local date and time as "YYYY-MM-DDTHH:mm", the format a date-and-time input uses.
@@ -21,19 +28,19 @@ export function formatValue(field, value) {
     const n = Number(value).toLocaleString();
     return field.plain ? `${n}${field.suffix || ''}` : `₹${n}`;
   }
-  if (field.type === 'date') return new Date(value).toLocaleDateString();
+  if (field.type === 'date') return parseDate(value).toLocaleDateString();
   if (field.type === 'datetime-local') {
-    const d = new Date(value);
+    const d = parseDate(value);
     // Older entries only have a date ("2026-12-21"): show just the date for those.
     return String(value).includes('T') ? d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : d.toLocaleDateString();
   }
   if (field.type === 'month') {
-    return new Date(`${value}-01`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    return parseDate(`${value}-01`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
   }
   return String(value);
 }
 
-const daysUntil = (date) => Math.ceil((new Date(date) - today()) / DAY);
+const daysUntil = (date) => Math.round((parseDate(date) - today()) / DAY);
 
 export const hasPayment = (config) => config.fields.some((f) => f.key === 'payment');
 

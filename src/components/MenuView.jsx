@@ -57,7 +57,7 @@ export default function MenuView({ def, menu, user, data }) {
     />
   );
 
-  if (chooser && loaded.loading) return <p className="muted empty">Loading…</p>;
+  if (chooser && loaded.loading) return <div className="loading"><i />Loading…</div>;
   if (chooser && loaded.error) {
     return (
       <div className="center">

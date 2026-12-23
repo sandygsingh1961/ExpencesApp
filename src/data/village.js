@@ -93,6 +93,7 @@ const VILLAGE_FORMS = {
     ],
   },
   crops: {
+    income: true, // money received: it must not be taken out of the Wallet
     totalLabel: 'Total income',
     fields: [
       { key: 'provider', label: 'Crop', type: 'text', capitalize: 'words' },

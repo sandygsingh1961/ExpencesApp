@@ -38,8 +38,16 @@ const withScreenshot = (form) => {
   const hasDoc = form.docLabel || form.uploads?.some((u) => u.key === 'document');
   return form.fields.some((f) => f.key === 'mode') && !hasDoc ? { ...form, uploads: [...(form.uploads || []), { key: 'document', label: 'Upload Payment Screenshot' }] } : form;
 };
+// Field rules are declared here, once, so the app and (when the catalog is regenerated) the API use the same ones:
+//   maxLength 15 for text boxes; "Item" / "Shop ..." boxes also need 2+ characters and only letters, digits, space , /
+//   (`allowed` = the characters a box accepts). `digits: n` fields (Aadhaar) are set in the form itself.
+const withRules = (f) => {
+  if (f.type !== 'text' || f.digits) return f;
+  const name = /^(Item|Shop)\b/.test(f.label);
+  return { ...f, maxLength: f.maxLength ?? 15, ...(name && { minLength: 2, allowed: '\\p{L}\\p{M}\\p{N} ,/' }) };
+};
 const upgradeForms = (forms = {}) =>
-  Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, withScreenshot(withPayMode({ ...form, fields: form.fields.map(withTime) }))]));
+  Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, withScreenshot(withPayMode({ ...form, fields: form.fields.map((f) => withRules(withTime(f))) }))]));
 
 // An "Others" submenu in every group of every menu, so anything without its own submenu has a place: what, where, when, how much.
 const OTHERS_FORM = {

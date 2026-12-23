@@ -31,7 +31,7 @@ function zip(files) {
 const colName = (i) => String.fromCharCode(65 + (i % 26)).padStart(i >= 26 ? 2 : 1, String.fromCharCode(64 + Math.floor(i / 26)));
 
 // rows: array of arrays; a number becomes a number cell, anything else text. The first row is the header.
-export function downloadXlsx(filename, sheetName, rows) {
+export function buildXlsx(sheetName, rows) {
   const sheetRows = rows.map((row, r) =>
     `<row r="${r + 1}">${row.map((v, c) => {
       const ref = `${colName(c)}${r + 1}`, style = r === 0 ? ' s="1"' : '';
@@ -49,6 +49,11 @@ export function downloadXlsx(filename, sheetName, rows) {
     ['xl/styles.xml', `${X}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`],
     ['xl/worksheets/sheet1.xml', `${X}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${cols}</cols><sheetData>${sheetRows}</sheetData></worksheet>`],
   ]);
+  return blob;
+}
+
+export function downloadXlsx(filename, sheetName, rows) {
+  const blob = buildXlsx(sheetName, rows);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;

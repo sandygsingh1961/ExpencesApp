@@ -20,6 +20,8 @@ function Profile({ user, initials, onLogout }) {
   );
 }
 
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+
 export default function Dashboard() {
   const { user, logout } = useAuth();
   const data = useUserData(user.mobile);
@@ -46,7 +48,7 @@ export default function Dashboard() {
     <div className="dash">
       <header className="topbar">
         <div>
-          <small>Hello,</small>
+          <small>{greeting()}, {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}</small>
           <h2>{user.name}</h2>
         </div>
         <button className="avatar" aria-label="Profile" onClick={() => setActive('profile')}>{initials}</button>

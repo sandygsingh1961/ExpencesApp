@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import UploadField from './UploadField.jsx';
 import ViewModal from './ViewModal.jsx';
+import { validateForm } from '../utils/validate.js';
 import { shareEntry } from '../utils/share.js';
-import { downloadXlsx } from '../utils/xlsx.js';
-import { formatValue, isValidEntry, nowLocal, stripUnit } from '../utils/records.js';
+import ExcelTools from './ExcelTools.jsx';
+import { formatValue, isValidEntry, parseDate, nowLocal, stripUnit } from '../utils/records.js';
 
 // A form config is { fields, docLabel | uploads, titleKeys, sums, submitLabel, validate, expiryLabel }.
 // On a form with a payment mode, the bill / ticket / receipt upload becomes "Upload Payment Screenshot" (same saved key,
@@ -18,14 +19,10 @@ const blankFiles = (uploads) => Object.fromEntries(uploads.map((u) => [u.key, u.
 const blankForm = (config) => Object.fromEntries(config.fields.map((f) => [f.key, f.defaultNow ? nowLocal() : '']));
 // A date-and-time input needs "YYYY-MM-DDTHH:mm"; older entries saved only a date.
 const editValue = (f, v) => (f.type === 'datetime-local' && v && !String(v).includes('T') ? `${v}T00:00` : String(v ?? ''));
-// Every text box takes up to 15 characters (no minimum).
-export const TEXT_MAX = 15;
-// "Item" and "Shop ..." boxes: at least 2 characters; only letters, numbers, space, comma and / are accepted.
-const isNameField = (f) => f.type === 'text' && /^(Item|Shop)\b/.test(f.label);
-const NAME_MIN = 2;
-// A field with `digits: n` takes only numbers, exactly n of them (e.g. Aadhaar, 12).
+// Field rules come from the form definition (src/data/index.js): maxLength, minLength, `allowed` characters, `digits`.
 const cleanDigits = (v, n) => v.replace(/\D/g, '').slice(0, n);
-const cleanName = (v) => v.replace(/[^\p{L}\p{N} ,/]/gu, '');
+const cleanAllowed = (v, allowed) => v.replace(new RegExp(`[^${allowed}]`, 'gu'), '');
+const cleanField = (f, v) => (f.digits ? cleanDigits(v, f.digits) : f.allowed ? cleanAllowed(v, f.allowed) : v);
 const toArray = (value) => [].concat(value || []);
 
 // Fields that hold codes (policy no, PNR, booking id ...) keep the all-capitals keyboard; names and places get
@@ -49,9 +46,10 @@ function FieldInput({ field, value, onChange }) {
       type={field.type}
       min={isNumber ? '0' : undefined}
       step={isNumber ? 'any' : undefined}
+      onKeyDown={isNumber ? (e) => ['-', '+', 'e', 'E'].includes(e.key) && e.preventDefault() : undefined}
       inputMode={field.digits ? 'numeric' : isNumber ? 'decimal' : undefined}
-      minLength={isNameField(field) ? NAME_MIN : undefined}
-      maxLength={field.digits || (field.type === 'text' ? TEXT_MAX : field.maxLength)}
+      minLength={field.minLength}
+      maxLength={field.digits || field.maxLength}
       placeholder={field.placeholder}
       autoCapitalize={field.type === 'text' ? capitalizeFor(field) : undefined}
       value={value}
@@ -127,11 +125,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
     const values = Object.fromEntries(
       config.fields.map((f) => [f.key, f.type === 'number' && form[f.key] !== '' ? Number(form[f.key]) : form[f.key].trim()])
     );
-    const short = config.fields.find((f) => isNameField(f) && values[f.key] !== "" && values[f.key].length < NAME_MIN);
-    if (short) return setError(`${stripUnit(short.label)} must be at least ${NAME_MIN} characters`);
-    const badDigits = config.fields.find((f) => f.digits && values[f.key] !== '' && values[f.key].length !== f.digits);
-    if (badDigits) return setError(`${stripUnit(badDigits.label)} must be exactly ${badDigits.digits} digits`);
-    const message = config.validate?.(values);
+    const message = validateForm(config, form);
     if (message) return setError(message);
     setBusy(true);
     try {
@@ -181,19 +175,19 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   const cell = (it, { key, field }) => {
     if (key === '_saved') return new Date(it.date).toLocaleDateString();
     if (!present(it, key)) return '—';
-    if (['date', 'datetime-local'].includes(field.type)) return new Date(it[key]).toLocaleDateString(); // date only, no time
+    if (['date', 'datetime-local'].includes(field.type)) return parseDate(it[key]).toLocaleDateString(); // date only, no time
     if (key === 'quantity' && present(it, 'unit')) return `${it.quantity} ${it.unit}`;
     return formatValue(field, it[key]);
   };
   const shareText = (it) => [title, ...columns.map((c) => `${c.label}: ${cell(it, c)}`)].join('\n');
 
-  // The grid as an Excel file: the same columns and rows, amounts as numbers, and a total row.
-  const exportExcel = () => {
+  // The grid as table rows for Excel: the same columns and rows, amounts as numbers, and a total row.
+  const excelRows = () => {
     const numeric = (it, c) => (c.field?.type === 'number' && present(it, c.key) && !(c.key === 'quantity' && present(it, 'unit')) ? Number(it[c.key]) : cell(it, c));
     const rows = [columns.map((c) => c.label), ...items.map((it) => columns.map((c) => numeric(it, c)))];
     const amountAt = columns.findIndex((c) => c.key === 'amount');
     if (amountAt >= 0) rows.push(columns.map((c, i) => (i === 0 ? 'Total' : i === amountAt ? items.reduce((t, it) => t + (Number(it.amount) || 0), 0) : '')));
-    downloadXlsx(`${title.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || 'Spences'} ${new Date().toISOString().slice(0, 10)}`, title.replace(/[^\p{L}\p{N} ]+/gu, '').trim() || 'Sheet1', rows);
+    return rows;
   };
 
   const sums = config.sums || (fieldOf.amount ? ['amount'] : []);
@@ -210,7 +204,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
           {config.fields.map((f) => (
             <label className={`field${f.type === 'datetime-local' ? ' wide' : ''}`} key={f.key}>
               <span>{f.label}</span>
-              <FieldInput field={f} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: f.digits ? cleanDigits(e.target.value, f.digits) : isNameField(f) ? cleanName(e.target.value) : e.target.value })} />
+              <FieldInput field={f} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: cleanField(f, e.target.value) })} />
             </label>
           ))}
         </div>
@@ -241,7 +235,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
         <p className="muted empty">No entries yet.</p>
       ) : (
         <>
-        <div className="grid-tools"><button type="button" className="btn ghost small" onClick={exportExcel}>⬇️ Download Excel</button></div>
+        <ExcelTools title={title} rows={excelRows()} />
         <div className="ledger-wrap">
           <table className="ledger records">
             <thead>

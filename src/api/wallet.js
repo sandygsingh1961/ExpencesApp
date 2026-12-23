@@ -17,12 +17,21 @@ export function accountFor(values) {
   return null;
 }
 
-export const tracksWallet = (config) => ['mode', 'amount'].every((k) => config.fields.some((f) => f.key === k));
+// Money spent only: forms for money coming in (`income: true`, e.g. crop sales, insurance claims) never debit a balance.
+export const tracksWallet = (config) => !config.income && ['mode', 'amount'].every((k) => config.fields.some((f) => f.key === k));
 
 const list = () => recordsApi.list(LEDGER_KEY);
 
 // Create, update or remove the ledger line that belongs to one purchase (called after it is saved or edited).
-export async function syncExpense({ refId, values, source, note }) {
+const inFlight = new Map(); // refId -> the sync that is running for that purchase
+export function syncExpense(args) {
+  const id = String(args.refId);
+  const run = (inFlight.get(id) || Promise.resolve()).catch(() => {}).then(() => syncOne(args));
+  inFlight.set(id, run);
+  return run.finally(() => inFlight.get(id) === run && inFlight.delete(id));
+}
+
+async function syncOne({ refId, values, source, note }) {
   const entries = await list();
   const existing = entries.find((e) => e.kind === 'debit' && String(e.refId) === String(refId));
   const account = accountFor(values);

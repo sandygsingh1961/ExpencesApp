@@ -23,7 +23,7 @@ export default function RecordsSection({ recordKey, source, ...page }) {
     if (wallet) await removeExpense(id).catch(walletFailed);
   };
 
-  if (loading) return <p className="muted empty">Loading…</p>;
+  if (loading) return <div className="loading"><i />Loading…</div>;
   if (error) {
     return (
       <div className="center">

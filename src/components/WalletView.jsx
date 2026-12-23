@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import Chips from './Chips.jsx';
+import { numberProblem } from '../utils/validate.js';
+import ExcelTools from './ExcelTools.jsx';
 import useRecords from '../hooks/useRecords.js';
 import { ACCOUNTS, buildLedger } from '../api/wallet.js';
 
@@ -38,7 +40,8 @@ export default function WalletView({ menu }) {
   const add = async (e) => {
     e.preventDefault();
     const amount = Number(form.amount);
-    if (!(amount > 0)) return setMessage('Enter an amount greater than 0');
+    const problem = numberProblem({ label: 'Amount' }, form.amount);
+    if (problem) return setMessage(problem);
     setBusy(true);
     try {
       const note = form.note.trim();
@@ -53,7 +56,7 @@ export default function WalletView({ menu }) {
     setBusy(false);
   };
 
-  if (loading) return <p className="muted empty">Loading…</p>;
+  if (loading) return <div className="loading"><i />Loading…</div>;
   if (error) {
     return (
       <div className="center">
@@ -126,6 +129,14 @@ export default function WalletView({ menu }) {
       {shown.length === 0 ? (
         <p className="muted empty">No transactions yet. Add a credit, then every purchase paid by Cash or UPI is deducted here.</p>
       ) : (
+        <>
+        <ExcelTools
+          title="Wallet"
+          rows={[
+            ['Date', 'Type', 'Where', 'Account', 'Mode', 'Note', 'Previous', 'Amount', 'Balance now'],
+            ...shown.map((r) => [new Date(r.date).toLocaleString(), r.kind === 'credit' ? 'Credit' : 'Debit', r.kind === 'credit' ? 'Credit' : r.source || '', ACCOUNTS[r.account], r.mode || '', r.note || '', r.before, r.change, r.after]),
+          ]}
+        />
         <div className="ledger-wrap">
           <table className="ledger">
             <thead>
@@ -154,6 +165,7 @@ export default function WalletView({ menu }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </>
   );
