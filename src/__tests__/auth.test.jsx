@@ -60,22 +60,42 @@ describe('Login page', () => {
     expect(api.sendOtp).not.toHaveBeenCalled();
   });
 
-  it('opens the OTP screen at once, without waiting for the server', async () => {
+  it('stays on the mobile screen while the code is being sent, then opens the OTP screen', async () => {
+    let finish;
+    api.sendOtp.mockReturnValue(new Promise((r) => { finish = r; }));
+    inPage(<Login />);
+    put(screen.getByPlaceholderText(/10-digit/), '9876543210');
+    fireEvent.submit(document.querySelector('form'));
+    expect(screen.getByRole('button', { name: 'Sending…' }).disabled).toBe(true);
+    expect(screen.queryByPlaceholderText('------')).toBeNull();
+    finish({ sentTo: 's***@gmail.com' });
+    expect(await screen.findByPlaceholderText('------')).toBeTruthy();
+    expect(screen.getByText('s***@gmail.com')).toBeTruthy();
+  });
+
+  it.each([
+    ['Number not registered. Please sign up first.'],
+    ['Please wait 30 seconds before asking for another OTP.'],
+    ['Could not send the OTP email. Please try again in a moment.'],
+    ['Cannot reach the server. Please check your connection.'],
+  ])('on the error "%s" it never opens the OTP screen and shows the reason', async (message) => {
+    api.sendOtp.mockRejectedValue(new Error(message));
+    inPage(<Login />);
+    put(screen.getByPlaceholderText(/10-digit/), '9876543210');
+    fireEvent.submit(document.querySelector('form'));
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.queryByPlaceholderText('------')).toBeNull();
+    expect(screen.getByPlaceholderText(/10-digit/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send OTP' }).disabled).toBe(false); // can try again
+  });
+
+  it('pressing Send OTP twice sends one request', async () => {
     api.sendOtp.mockReturnValue(new Promise(() => {}));
     inPage(<Login />);
     put(screen.getByPlaceholderText(/10-digit/), '9876543210');
     fireEvent.submit(document.querySelector('form'));
-    expect(await screen.findByPlaceholderText('------')).toBeTruthy();
-    expect(screen.getByText(/sending/)).toBeTruthy();
-  });
-
-  it('goes back to the mobile screen with the reason when the number is not registered', async () => {
-    api.sendOtp.mockRejectedValue(new Error('Number not registered. Please sign up first.'));
-    inPage(<Login />);
-    put(screen.getByPlaceholderText(/10-digit/), '9876543210');
     fireEvent.submit(document.querySelector('form'));
-    expect(await screen.findByText('Number not registered. Please sign up first.')).toBeTruthy();
-    expect(screen.getByPlaceholderText(/10-digit/)).toBeTruthy();
+    expect(api.sendOtp).toHaveBeenCalledTimes(1);
   });
 
   it('logs in with the right code and keeps the user but never a token', async () => {
@@ -119,11 +139,19 @@ describe('Register page', () => {
     await waitFor(() => expect(api.sendOtp).toHaveBeenCalledWith('9876543210', { registering: true, email: 'a@b.com' }));
   });
 
-  it('goes back with the reason when the number is already registered', async () => {
-    api.sendOtp.mockRejectedValue(new Error('This number is already registered.'));
+  it.each([['This number is already registered.'], ['This email is already registered.'], ['Too many OTP requests for this email. Please try again later.']])('on the error "%s" it never opens the OTP screen', async (message) => {
+    api.sendOtp.mockRejectedValue(new Error(message));
     inPage(<Register />);
     fill();
-    expect(await screen.findByText('This number is already registered.')).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.queryByPlaceholderText('------')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send OTP' }).disabled).toBe(false);
+  });
+
+  it('opens the OTP screen only after the code was sent', async () => {
+    inPage(<Register />);
+    fill();
+    expect(await screen.findByPlaceholderText('------')).toBeTruthy();
   });
 });
 
