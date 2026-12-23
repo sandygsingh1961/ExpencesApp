@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
+import OfflineBanner from './components/OfflineBanner.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import useOnline from './hooks/useOnline.js';
 import Dashboard from './pages/Dashboard.jsx';
@@ -19,10 +20,14 @@ function Guest({ children }) {
 
 export default function App() {
   const online = useOnline();
-  if (!online) return <div className="app"><ErrorPage offline /></div>;
+  const { user } = useAuth();
+  // Logged in: the app keeps working offline (changes are saved on the phone and uploaded later).
+  // Not logged in: signing in needs the internet, so show the offline page.
+  if (!online && !user) return <div className="app"><ErrorPage offline /></div>;
 
   return (
     <div className="app">
+      <OfflineBanner />
       <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

@@ -160,3 +160,52 @@ describe('dates are the same day in every time zone', () => {
     expect(entryStatus({ fields: [] }, { expiry: d(5) }).text).toBe('Expires in 5 day(s)');
   });
 });
+
+import ExcelTools from '../components/ExcelTools.jsx';
+describe('ExcelTools: sharing the grid as Excel', () => {
+  const rows = [['Item', 'Amount'], ['Tomato', 80], ['Total', 80]];
+  const setSecure = (v) => Object.defineProperty(window, 'isSecureContext', { value: v, configurable: true });
+  const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('on a secure page with file sharing, WhatsApp hands the .xlsx file to the share sheet', async () => {
+    setSecure(true);
+    navigator.canShare = vi.fn().mockReturnValue(true);
+    navigator.share = vi.fn().mockResolvedValue();
+    render(<ExcelTools title="Home Vegetable" rows={rows} />);
+    press('Share Excel on WhatsApp');
+    await waitFor(() => expect(navigator.share).toHaveBeenCalled());
+    const data = navigator.share.mock.calls[0][0];
+    expect(data.files).toHaveLength(1);
+    expect(data.files[0].name).toMatch(/^Home Vegetable \d{4}-\d\d-\d\d\.xlsx$/);
+    expect(data.files[0].type).toContain('spreadsheetml');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('on a page that is not secure, it downloads the file, opens WhatsApp with the data and says why', async () => {
+    setSecure(false);
+    navigator.share = undefined; navigator.canShare = undefined;
+    URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<ExcelTools title="Home Vegetable" rows={rows} />);
+    press('Share Excel on WhatsApp');
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(decodeURIComponent(open.mock.calls[0][0])).toContain('Tomato | 80');
+    expect(URL.createObjectURL).toHaveBeenCalled(); // the file was downloaded
+    expect((await screen.findByRole('status')).textContent).toMatch(/https/);
+    open.mockRestore();
+  });
+
+  it('closing the share sheet is not an error', async () => {
+    setSecure(true);
+    navigator.canShare = vi.fn().mockReturnValue(true);
+    navigator.share = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<ExcelTools title="T" rows={rows} />);
+    press('Share Excel on WhatsApp');
+    await waitFor(() => expect(navigator.share).toHaveBeenCalled());
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).toBeNull();
+    open.mockRestore();
+  });
+});

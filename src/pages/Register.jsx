@@ -4,6 +4,7 @@ import { authService } from '../authService.js';
 import { useAuth } from '../auth.jsx';
 import MobileInput, { isValidMobile } from '../components/MobileInput.jsx';
 import EmailInput, { isValidEmail } from '../components/EmailInput.jsx';
+import Brand from '../components/Logo.jsx';
 import OtpStep from '../components/OtpStep.jsx';
 
 export default function Register() {
@@ -34,7 +35,7 @@ export default function Register() {
 
   return (
     <main className="screen center">
-      <div className="logo">✨</div>
+      <Brand size={84} stacked />
       <h1>Create account</h1>
       {step === 'details' ? (
         <form onSubmit={sendOtp} noValidate>

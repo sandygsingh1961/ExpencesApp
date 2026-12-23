@@ -3,6 +3,8 @@ import { useAuth } from '../auth.jsx';
 import EditModal from '../components/EditModal.jsx';
 import MenuView from '../components/MenuView.jsx';
 import WalletView from '../components/WalletView.jsx';
+import { LogoMark } from '../components/Logo.jsx';
+import InstallApp from '../components/InstallApp.jsx';
 import NavBar from '../components/NavBar.jsx';
 import CustomMenu from '../components/CustomMenu.jsx';
 import { DEFAULT_MENUS, MENUS } from '../data/index.js';
@@ -15,6 +17,7 @@ function Profile({ user, initials, onLogout }) {
       <h3>{user.name}</h3>
       <p className="muted">+91 {user.mobile}</p>
       <p className="muted">Member since {new Date(user.joinedAt).toLocaleDateString()}</p>
+      <InstallApp />
       <button className="btn danger" onClick={onLogout}>Log out</button>
     </section>
   );
@@ -47,9 +50,12 @@ export default function Dashboard() {
   return (
     <div className="dash">
       <header className="topbar">
-        <div>
+        <div className="topbar-id">
+          <LogoMark size={44} className="on-bar" />
+          <div>
           <small>{greeting()}, {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}</small>
           <h2>{user.name}</h2>
+          </div>
         </div>
         <button className="avatar" aria-label="Profile" onClick={() => setActive('profile')}>{initials}</button>
       </header>

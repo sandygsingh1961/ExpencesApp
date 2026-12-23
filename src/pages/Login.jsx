@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { authService } from '../authService.js';
 import { useAuth } from '../auth.jsx';
 import MobileInput, { isValidMobile } from '../components/MobileInput.jsx';
+import Brand from '../components/Logo.jsx';
+import InstallApp from '../components/InstallApp.jsx';
 import OtpStep from '../components/OtpStep.jsx';
 
 export default function Login() {
@@ -29,7 +31,7 @@ export default function Login() {
 
   return (
     <main className="screen center">
-      <div className="logo">📱</div>
+      <Brand size={84} stacked />
       <h1>Welcome back</h1>
       {step === 'mobile' ? (
         <form onSubmit={sendOtp} noValidate>
@@ -46,6 +48,7 @@ export default function Login() {
           onBack={() => setStep('mobile')}
         />
       )}
+      <InstallApp compact />
       <p className="footer">New here? <Link to="/register">Create account</Link></p>
     </main>
   );

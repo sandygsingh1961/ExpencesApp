@@ -34,7 +34,7 @@ export async function request(path, { method = 'GET', body } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'Cannot reach the server. Please check your connection.');
+    throw Object.assign(new ApiError(0, 'Cannot reach the server. Please check your connection.'), { offline: true });
   }
 
   // Session expired or missing: AuthProvider listens for this and logs the user out.

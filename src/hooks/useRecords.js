@@ -16,6 +16,12 @@ export default function useRecords(key) {
   }, [key]);
 
   useEffect(load, [load]);
+  // After an offline sync the entries have their real ids: read them again.
+  useEffect(() => {
+    const again = () => { load(); };
+    window.addEventListener('offline:synced', again);
+    return () => window.removeEventListener('offline:synced', again);
+  }, [load]);
 
   const save = async (id, values) => {
     const saved = id ? await recordsApi.update(id, values) : await recordsApi.create(key, values);

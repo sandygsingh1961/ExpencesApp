@@ -506,3 +506,43 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Respect people who turn animations off */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.share-note { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.45; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); animation: pop .2s ease both; }
+
+/* Logo and brand */
+.logo-mark { display: block; filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--primary) 35%, transparent)); }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand.stacked { flex-direction: column; text-align: center; gap: 10px; margin: 0 auto 6px; animation: pop .5s var(--ease) both; }
+.brand-text b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.5px; line-height: 1.05;
+  background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-text small { display: block; font-size: 12px; font-weight: 700; letter-spacing: 5px; color: var(--muted); margin-top: 4px; }
+.screen.center .brand + h1 { font-size: 18px; font-weight: 600; color: var(--muted); margin-top: -2px; }
+.topbar-id { display: flex; align-items: center; gap: 12px; }
+.topbar .logo-mark.on-bar { filter: none; border-radius: 14px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
+.topbar .logo-mark.on-bar rect { fill: #fff; }
+.topbar .logo-mark.on-bar path { stroke: var(--primary); }
+.topbar .logo-mark.on-bar circle { fill: var(--accent); opacity: 1; }
+
+/* Offline banner */
+.offline-banner { position: sticky; top: 0; z-index: 20; padding: 8px 12px; font-size: 13px; font-weight: 600; color: #fff; animation: rise .25s var(--ease) both; }
+.offline-banner.off { background: #475569; }
+.offline-banner.sync { background: var(--primary); }
+.offline-banner.wait { background: #b45309; }
+.offline-banner.bad { background: var(--danger); }
+.ob-row { display: flex; align-items: center; gap: 8px; }
+.ob-text { flex: 1; line-height: 1.35; }
+.ob-btn { border: 1.5px solid rgba(255, 255, 255, .7); background: transparent; color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; }
+.ob-btn.solid { background: #fff; color: #1f2430; border-color: #fff; }
+.ob-more { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 10px 0 4px; }
+.ob-more small { opacity: .85; font-weight: 500; }
+.ob-failed { display: grid; gap: 2px; width: 100%; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, .22); font-weight: 500; }
+.ob-failed .ob-btn { justify-self: start; margin-top: 4px; }
+.offline-banner.sync .ob-icon { display: inline-block; animation: spin 1.2s linear infinite; }
+
+/* Install the app */
+.install-card { margin-top: 18px; padding: 14px; border-radius: 18px; text-align: left; background: linear-gradient(135deg, var(--primary-soft), color-mix(in srgb, var(--accent) 14%, var(--surface))); border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent); }
+.ic-main { display: flex; align-items: center; gap: 12px; }
+.ic-main > div { flex: 1; display: flex; flex-direction: column; }
+.ic-main small { color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 2px; }
+.ic-icon { font-size: 28px; }
+.ic-steps { margin: 12px 0 0 20px; display: grid; gap: 6px; font-size: 13px; color: var(--text); }
+.install-card.compact { margin-top: 14px; }
