@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import UploadField from './UploadField.jsx';
 import { ICONS } from '../data/shared.js';
 
@@ -27,7 +28,7 @@ export default function EditModal({ title, initial, existing = [], icons = false
     }
   };
 
-  return (
+  return createPortal(
     <div className="overlay" onClick={onClose}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={submit} noValidate>
         <h3>{title}</h3>
@@ -54,6 +55,7 @@ export default function EditModal({ title, initial, existing = [], icons = false
           <button className="btn" disabled={busy}>{busy ? 'Saving…' : initial ? 'Save' : 'Add'}</button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }

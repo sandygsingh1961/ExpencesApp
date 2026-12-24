@@ -55,15 +55,15 @@ jobs:
           fi
 
       - name: Prepare web root
-        run: ssh target 'sudo install -d -o "$USER" -g "$USER" /var/www/spences'
+        run: ssh target 'sudo install -d -o "$USER" -g "$USER" /var/www/expences'
 
       - name: Upload build to server
-        run: rsync -az --delete dist/ target:/var/www/spences/
+        run: rsync -az --delete dist/ target:/var/www/expences/
 
       - name: Check the web container serves the upload
         run: |
-          if ssh target "sudo docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' web 2>/dev/null | grep -qw /var/www/spences"; then
-            echo "web container serves /var/www/spences - deploy complete"
+          if ssh target "sudo docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' web 2>/dev/null | grep -qw /var/www/expences"; then
+            echo "web container serves /var/www/expences - deploy complete"
           else
-            echo "::warning::Files uploaded, but the 'web' container does not mount /var/www/spences, so visitors may still see the nginx welcome page. Recreate it with -v /var/www/spences:/usr/share/nginx/html:ro"
+            echo "::warning::Files uploaded, but the 'web' container does not mount /var/www/expences, so visitors may still see the nginx welcome page. Recreate it with -v /var/www/expences:/usr/share/nginx/html:ro"
           fi

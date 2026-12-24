@@ -165,7 +165,10 @@ import ExcelTools from '../components/ExcelTools.jsx';
 describe('ExcelTools: sharing the grid as Excel', () => {
   const rows = [['Item', 'Amount'], ['Tomato', 80], ['Total', 80]];
   const setSecure = (v) => Object.defineProperty(window, 'isSecureContext', { value: v, configurable: true });
-  const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
+  const press = (name) => {
+    if (!screen.queryByRole('menu')) fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('menuitem', { name }));
+  };
 
   it('on a secure page with file sharing, WhatsApp hands the .xlsx file to the share sheet', async () => {
     setSecure(true);

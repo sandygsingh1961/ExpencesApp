@@ -241,9 +241,32 @@ describe('The grid', () => {
     expect(screen.getByText(/Download/)).toBeTruthy();
   });
 
-  it('has Download Excel, WhatsApp and Email buttons', () => {
+  it('the popup can always be closed: ✕ at the top, Close at the bottom, Escape, and tapping outside', () => {
     setup('home', 'vegetable', { items: rows });
-    for (const name of ['Download Excel', 'Share Excel on WhatsApp', 'Share Excel by email']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    const reopen = () => fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    reopen(); fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    reopen(); fireEvent.click(screen.getByText('Close', { selector: '.viewer-foot .btn' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    reopen(); fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    reopen(); fireEvent.click(document.querySelector('.overlay'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('the page behind does not scroll while the popup is open, and scrolls again after', () => {
+    setup('home', 'vegetable', { items: rows });
+    fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(document.body.style.overflow).not.toBe('hidden');
+  });
+
+  it('has one Share button that offers Excel, WhatsApp and Email', () => {
+    setup('home', 'vegetable', { items: rows });
+    expect(screen.queryByRole('menuitem')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    for (const name of ['Download Excel', 'Share Excel on WhatsApp', 'Share Excel by email']) expect(screen.getByRole('menuitem', { name })).toBeTruthy();
   });
 
   it('Edit puts the entry back in the form and Update saves with its id', async () => {

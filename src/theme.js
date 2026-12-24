@@ -71,22 +71,20 @@ export function applyTheme(date = new Date()) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg); // phone status bar
 }
 
-// Next moment the look changes: 05:00, 12:00 or 18:00 (midnight changes the day's colours too).
-const nextChange = (now) => {
-  for (const hour of [5, 12, 18, 24]) {
-    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, 0, 1);
-    if (t > now) return t;
-  }
-};
-
-// Apply now, again at every change, and when the app returns to the foreground (a sleeping phone misses timers).
+// Apply now and keep checking. A single long timer is not reliable (phones freeze timers while the screen is off and
+// WebViews can skip visibilitychange), so the theme is re-checked every minute and whenever the app wakes up. It is
+// repainted only when the day or the part of the day has actually changed.
 export function startDailyTheme() {
   localStorage.removeItem('theme'); // the old manual choice no longer exists
-  applyTheme();
-  const schedule = () => {
-    const now = new Date();
-    setTimeout(() => { applyTheme(); schedule(); }, nextChange(now) - now);
+  let current = '';
+  const refresh = () => {
+    const id = buildTheme().id;
+    if (id !== current) { current = id; applyTheme(); }
   };
-  schedule();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
+  refresh();
+  setInterval(refresh, 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  window.addEventListener('focus', refresh);
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('online', refresh);
 }
