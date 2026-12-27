@@ -46,12 +46,12 @@ describe('form definitions (every submenu of every menu)', () => {
     expect(config.fields.some((f) => !f.optional), `${id} has no required field`).toBe(true);
   });
 
-  it.each(ALL_FORMS.map((f) => [f.id, f.config]))('%s: every text box is capped (max 15, Shop boxes 20, or its own limit) and Item / Shop boxes have the name rules', (id, config) => {
+  it.each(ALL_FORMS.map((f) => [f.id, f.config]))('%s: every text box is capped (max 20, or its own limit) and Item / Shop boxes have the name rules', (id, config) => {
     for (const f of config.fields.filter((f) => f.type === 'text' && !f.digits)) {
       expect(f.maxLength, `${id}.${f.key} has no maxLength`).toBeGreaterThan(0);
       if (/^(Item|Shop)\b/.test(f.label)) {
         expect(f.minLength).toBe(2);
-        expect(f.maxLength).toBe(/^Shop\b/.test(f.label) ? 20 : 15);
+        expect(f.maxLength).toBe(20);
         expect(f.allowed).toBeTruthy();
       }
     }

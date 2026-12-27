@@ -44,13 +44,12 @@ const withScreenshot = (form) => {
   return { ...rest, uploads: [{ key: 'document', label: 'Upload Details', multiple: true }, ...others] };
 };
 // Field rules are declared here, once, so the app and (when the catalog is regenerated) the API use the same ones:
-//   maxLength 15 for text boxes (20 for "Shop ..." boxes); "Item" / "Shop ..." boxes also need 2+ characters and only letters, digits, space , /
+//   maxLength 20 for text boxes (a box may set its own); "Item" / "Shop ..." boxes also need 2+ characters and only letters, digits, space , /
 //   (`allowed` = the characters a box accepts). `digits: n` fields (Aadhaar) are set in the form itself.
 const withRules = (f) => {
   if (f.type !== 'text' || f.digits) return f;
   const name = /^(Item|Shop)\b/.test(f.label);
-  const shop = /^Shop\b/.test(f.label);
-  return { ...f, maxLength: f.maxLength ?? (shop ? 20 : 15), ...(name && { minLength: 2, allowed: '\\p{L}\\p{M}\\p{N} ,/' }) };
+  return { ...f, maxLength: f.maxLength ?? 20, ...(name && { minLength: 2, allowed: '\\p{L}\\p{M}\\p{N} ,/' }) };
 };
 const upgradeForms = (forms = {}) =>
   Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, withScreenshot(withPayMode({ ...form, fields: form.fields.map((f) => withRules(withTime(f))) }))]));
