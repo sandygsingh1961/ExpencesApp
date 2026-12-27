@@ -112,3 +112,33 @@ describe('Text boxes: a capital letter at the start and after every space', () =
     expect(input.value).toBe('AB-123X');
   });
 });
+
+describe('Grid: View shows every picture of the entry', () => {
+  const A = 'data:image/jpeg;base64,AAAA', B = 'data:image/png;base64,BBBB';
+  const entry = (id, document) => ({ id, provider: 'Tomato', number: 'Mandi', quantity: 2, unit: 'kg', amount: 80, mode: 'UPI', buyDate: '2026-12-22T09:05', document, date: '2026-12-22T04:00:00Z' });
+  const show = (items) => render(<RecordPage title="Veg" icon="x" config={formOf('home', 'vegetable')} items={items} onSave={vi.fn()} onRemove={vi.fn()} />);
+  const shots = () => document.querySelectorAll('.viewer-images img');
+
+  it('an entry with 2 pictures shows both', () => {
+    show([entry('1', [A, B])]);
+    fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    expect(shots()).toHaveLength(2);
+  });
+
+  it('an entry with 1 picture shows just that one', () => {
+    show([entry('1', [A])]);
+    fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    expect(shots()).toHaveLength(1);
+  });
+
+  it('an older entry that saved one picture as plain text still shows it', () => {
+    show([entry('1', A)]);
+    fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    expect(shots()).toHaveLength(1);
+  });
+
+  it('an entry without a picture has no View button', () => {
+    show([entry('1', undefined)]);
+    expect(screen.queryByRole('button', { name: 'View' })).toBeNull();
+  });
+});

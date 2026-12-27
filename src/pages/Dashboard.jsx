@@ -3,6 +3,7 @@ import { useAuth } from '../auth.jsx';
 import EditModal from '../components/EditModal.jsx';
 import MenuView from '../components/MenuView.jsx';
 import WalletView from '../components/WalletView.jsx';
+import CreditCardView from '../components/CreditCardView.jsx';
 import { LogoMark } from '../components/Logo.jsx';
 import InstallApp from '../components/InstallApp.jsx';
 import NavBar from '../components/NavBar.jsx';
@@ -63,6 +64,12 @@ export default function Dashboard() {
       <main className="content">
         {active === 'profile' && <Profile user={user} initials={initials} onLogout={logout} />}
         {def?.view === 'wallet' && <WalletView key={def.id} menu={menu} />}
+        {def?.view === 'creditcard' && (
+          <>
+            <div className="page-head"><h3>{menu.icon} {menu.name}</h3></div>
+            <CreditCardView key={def.id} />
+          </>
+        )}
         {def && !def.view && <MenuView key={def.id} def={def} menu={menu} user={user} data={data} />}
         {menu?.custom && <CustomMenu menu={menu} onDelete={deleteMenu} />}
       </main>

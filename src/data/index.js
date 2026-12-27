@@ -9,6 +9,7 @@ import vehicle from './vehicle.js';
 import { payMode } from './shared.js';
 import shopping from './shopping.js';
 import wallet from './wallet.js';
+import creditcard from './creditcard.js';
 
 // Each menu: sections (optionally grouped in `categories`) and one form per section, plus an optional `chooser`
 // (vehicles, children, family, flats) picked before the sections. The chooser's items come from the API (/api/items).
@@ -23,6 +24,7 @@ const META = {
   vehicle: { name: 'Vehicle', icon: '🚗' },
   shopping: { name: 'Online Shopping', icon: '🛒' },
   wallet: { name: 'Wallet', icon: '👛' },
+  creditcard: { name: 'Credit Card', icon: '💳' },
 };
 
 // Every date field becomes a date-and-time picker. Fields that record when something happened (purchase, visit, trip,
@@ -42,12 +44,13 @@ const withScreenshot = (form) => {
   return { ...rest, uploads: [{ key: 'document', label: 'Upload Details', multiple: true }, ...others] };
 };
 // Field rules are declared here, once, so the app and (when the catalog is regenerated) the API use the same ones:
-//   maxLength 15 for text boxes; "Item" / "Shop ..." boxes also need 2+ characters and only letters, digits, space , /
+//   maxLength 15 for text boxes (20 for "Shop ..." boxes); "Item" / "Shop ..." boxes also need 2+ characters and only letters, digits, space , /
 //   (`allowed` = the characters a box accepts). `digits: n` fields (Aadhaar) are set in the form itself.
 const withRules = (f) => {
   if (f.type !== 'text' || f.digits) return f;
   const name = /^(Item|Shop)\b/.test(f.label);
-  return { ...f, maxLength: f.maxLength ?? 15, ...(name && { minLength: 2, allowed: '\\p{L}\\p{M}\\p{N} ,/' }) };
+  const shop = /^Shop\b/.test(f.label);
+  return { ...f, maxLength: f.maxLength ?? (shop ? 20 : 15), ...(name && { minLength: 2, allowed: '\\p{L}\\p{M}\\p{N} ,/' }) };
 };
 const upgradeForms = (forms = {}) =>
   Object.fromEntries(Object.entries(forms).map(([id, form]) => [id, withScreenshot(withPayMode({ ...form, fields: form.fields.map((f) => withRules(withTime(f))) }))]));
@@ -73,7 +76,7 @@ function withOthers(def) {
   return { ...def, sections: [...def.sections, ...added], forms: { ...def.forms, ...Object.fromEntries(added.map((a) => [a.id, OTHERS_FORM])) } };
 }
 
-export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle, shopping, wallet].map(withOthers).map((def) => ({
+export const MENUS = [home, travel, village, maintenance, medical, insurance, education, vehicle, shopping, wallet, creditcard].map(withOthers).map((def) => ({
   ...META[def.id],
   ...def,
   forms: upgradeForms(def.forms),

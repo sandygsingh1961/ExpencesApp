@@ -41,6 +41,23 @@ export const recordsApi = {
     }
   },
 
+  // Every entry of every form that was paid with one payment mode (e.g. "Credit Card"), newest first. Each entry also
+  // carries its form `key`. Offline, the last copy kept on the device is shown.
+  byMode: async (mode) => {
+    const cacheKey = `bymode:${mode}`;
+    try {
+      await ready();
+      if (pendingCount()) await sync();
+      const items = (await request(`/api/records/by-mode?mode=${encodeURIComponent(mode)}`)).map((r) => ({ ...toEntry(r), key: r.key }));
+      await putList(cacheKey, items);
+      return items;
+    } catch (err) {
+      const cached = await readCache(cacheKey);
+      if (cached && offline(err)) return cached;
+      throw err;
+    }
+  },
+
   create: async (key, values) => {
     try {
       if (!navigator.onLine) throw Object.assign(new Error('offline'), { offline: true });

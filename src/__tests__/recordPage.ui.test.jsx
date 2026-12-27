@@ -81,7 +81,7 @@ describe('Record form: Home > Kitchen > Vegetable', () => {
   it('Item and Shop boxes allow at most 15 characters and show the limit to the browser', () => {
     setup('home', 'vegetable');
     expect(box('Item').maxLength).toBe(15);
-    expect(box('Shop / Vendor').maxLength).toBe(15);
+    expect(box('Shop / Vendor').maxLength).toBe(20);
     expect(box('Item').minLength).toBe(2);
   });
 
