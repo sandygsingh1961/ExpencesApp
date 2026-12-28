@@ -9,7 +9,7 @@ vi.mock('../api/items.js', () => ({ itemsApi: { list: vi.fn().mockResolvedValue(
 import Dashboard from '../pages/Dashboard.jsx';
 import { recordsApi } from '../api/records.js';
 
-const ORDER = ['Home', 'Quick Add', 'Food & Fun', 'Travel', 'Village', 'Maintenance', 'Medical', 'Insurance', 'Education', 'Vehicle', 'Online Shopping', 'Useful', 'Wallet', 'Credit Card', 'Summary'];
+const ORDER = ['Home', 'Food & Fun', 'Travel', 'Village', 'Maintenance', 'Medical', 'Insurance', 'Education', 'Vehicle', 'Online Shopping', 'Useful', 'Wallet', 'Credit Card', 'Summary'];
 const tabs = () => [...document.querySelectorAll('.tabbar .navitem > button:first-child')];
 const nameOf = (b) => b.lastChild.textContent.trim();
 const tab = (name) => tabs().find((b) => nameOf(b) === name);
@@ -42,7 +42,6 @@ describe('Dashboard: the menu bar and every screen', () => {
   });
 
   it.each([
-    ['Quick Add', /Item/],
     ['Food & Fun', /Restaurant & Dining/],
     ['Travel', /Ola/],
     ['Useful', /Documents/],

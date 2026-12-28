@@ -176,14 +176,14 @@ describe('DueReminders banner', () => {
   });
 });
 
-describe('Food & Fun and Quick Add forms', () => {
+describe('Food & Fun forms', () => {
   const FOOD = ['restaurant', 'delivery', 'snacks', 'movies', 'outings'];
   const ok = { provider: 'Pizza', number: 'Dominos', forWhom: 'Family', app: 'Swiggy', tickets: '2', buyDate: '2026-12-28T10:00', amount: '450', mode: 'UPI' };
   const check = (menu, section, patch = {}) => validateForm(formOf(menu, section), { ...ok, ...patch });
 
   it('the menus exist in the right order', () => {
     const ids = MENUS.map((m) => m.id);
-    expect(ids.slice(0, 3)).toEqual(['home', 'quick', 'food']);
+    expect(ids.slice(0, 2)).toEqual(['home', 'food']);
     expect(ids.at(-1)).toBe('summary');
     expect(MENUS.find((m) => m.id === 'food').sections.map((s) => s.name)).toEqual(['Restaurant & Dining', 'Food Delivery', 'Tea & Snacks', 'Movies', 'Outings & Fun', 'Others']);
   });
@@ -205,16 +205,5 @@ describe('Food & Fun and Quick Add forms', () => {
     expect(cfg.fields.some((f) => f.key === 'mode')).toBe(true);
     expect(cfg.uploads.find((u) => u.key === 'document')).toMatchObject({ label: 'Upload Details', multiple: true });
     expect(tracksWallet(cfg)).toBe(true);
-  });
-
-  it('quick add: item, category, date and amount, and nothing else is needed', () => {
-    const q = (patch = {}) => validateForm(formOf('quick', 'add'), { provider: 'Tea', category: 'Food & Drinks', buyDate: '2026-12-28T10:00', amount: '20', ...patch });
-    expect(q()).toBe('');
-    expect(q({ provider: '' })).toMatch(/required/);
-    expect(q({ category: '' })).toMatch(/required/);
-    expect(q({ category: 'Gambling' })).toMatch(/listed options/);
-    expect(q({ amount: '0' })).not.toBe('');
-    expect(q({ amount: '5.5' })).toBe('');
-    expect(tracksWallet(formOf('quick', 'add'))).toBe(true);
   });
 });

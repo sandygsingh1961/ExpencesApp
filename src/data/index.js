@@ -12,7 +12,6 @@ import wallet from './wallet.js';
 import creditcard from './creditcard.js';
 import useful from './useful.js';
 import food from './food.js';
-import quick from './quick.js';
 import summary from './summary.js';
 
 // Each menu: sections (optionally grouped in `categories`) and one form per section, plus an optional `chooser`
@@ -29,7 +28,6 @@ const META = {
   shopping: { name: 'Online Shopping', icon: '🛒' },
   useful: { name: 'Useful', icon: '💡' },
   food: { name: 'Food & Fun', icon: '🍽️' },
-  quick: { name: 'Quick Add', icon: '⚡' },
   summary: { name: 'Summary', icon: '📊' },
   wallet: { name: 'Wallet', icon: '👛' },
   creditcard: { name: 'Credit Card', icon: '💳' },
@@ -79,11 +77,11 @@ function withOthers(def) {
   const added = groups
     .filter((cat) => !def.sections.some((s) => s.cat === cat && isOther(s)))
     .map((cat) => ({ id: cat ? `others-${cat}` : 'others', name: 'Others', icon: '📌', ...(cat && { cat }) }));
-  if (!added.length || def.id === 'shopping' || def.id === 'quick') return def;
+  if (!added.length || def.id === 'shopping') return def;
   return { ...def, sections: [...def.sections, ...added], forms: { ...def.forms, ...Object.fromEntries(added.map((a) => [a.id, OTHERS_FORM])) } };
 }
 
-export const MENUS = [home, quick, food, travel, village, maintenance, medical, insurance, education, vehicle, shopping, useful, wallet, creditcard, summary].map(withOthers).map((def) => ({
+export const MENUS = [home, food, travel, village, maintenance, medical, insurance, education, vehicle, shopping, useful, wallet, creditcard, summary].map(withOthers).map((def) => ({
   ...META[def.id],
   ...def,
   forms: upgradeForms(def.forms),

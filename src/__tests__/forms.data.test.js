@@ -8,11 +8,11 @@ const TYPES = ['text', 'number', 'select', 'month', 'date', 'datetime-local', 't
 
 describe('form definitions (every submenu of every menu)', () => {
   it('has all the menus and a form for every section', () => {
-    expect(MENUS.map((m) => m.id)).toEqual(['home', 'quick', 'food', 'travel', 'village', 'maintenance', 'medical', 'insurance', 'education', 'vehicle', 'shopping', 'useful', 'wallet', 'creditcard', 'summary']);
+    expect(MENUS.map((m) => m.id)).toEqual(['home', 'food', 'travel', 'village', 'maintenance', 'medical', 'insurance', 'education', 'vehicle', 'shopping', 'useful', 'wallet', 'creditcard', 'summary']);
     for (const m of MENUS.filter((m) => m.sections.length)) {
       for (const s of m.sections) expect(m.forms[s.id], `${m.id}/${s.id} has no form`).toBeTruthy();
     }
-    expect(ALL_FORMS.length).toBe(101); // the API catalog has 103: it adds the wallet ledger and budget forms
+    expect(ALL_FORMS.length).toBe(100); // the API catalog has 102: it adds the wallet ledger and budget forms
   });
 
   it('section ids are unique inside a menu and every categorised section belongs to a category', () => {
@@ -87,7 +87,7 @@ describe('form definitions (every submenu of every menu)', () => {
   });
 
   it('every menu with sections has an Others submenu in each group', () => {
-    for (const m of MENUS.filter((m) => m.sections.length && !['shopping', 'quick'].includes(m.id))) {
+    for (const m of MENUS.filter((m) => m.sections.length && m.id !== 'shopping')) {
       const groups = m.categories ? m.categories.map((c) => c.id) : [undefined];
       for (const g of groups) expect(m.sections.some((s) => s.cat === g && /^others?\b/i.test(s.name)), `${m.id}/${g}`).toBe(true);
     }
