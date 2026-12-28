@@ -8,11 +8,11 @@ const TYPES = ['text', 'number', 'select', 'month', 'date', 'datetime-local', 't
 
 describe('form definitions (every submenu of every menu)', () => {
   it('has all the menus and a form for every section', () => {
-    expect(MENUS.map((m) => m.id)).toEqual(['home', 'travel', 'village', 'maintenance', 'medical', 'insurance', 'education', 'vehicle', 'shopping', 'wallet', 'creditcard']);
+    expect(MENUS.map((m) => m.id)).toEqual(['home', 'travel', 'village', 'maintenance', 'medical', 'insurance', 'education', 'vehicle', 'shopping', 'useful', 'wallet', 'creditcard']);
     for (const m of MENUS.filter((m) => m.sections.length)) {
       for (const s of m.sections) expect(m.forms[s.id], `${m.id}/${s.id} has no form`).toBeTruthy();
     }
-    expect(ALL_FORMS.length).toBe(87); // the API catalog has 88: it adds the wallet ledger form
+    expect(ALL_FORMS.length).toBe(98); // the API catalog has 99: it adds the wallet ledger form
   });
 
   it('section ids are unique inside a menu and every categorised section belongs to a category', () => {

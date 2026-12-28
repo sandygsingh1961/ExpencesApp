@@ -82,10 +82,8 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
   const [viewing, setViewing] = useState(null);
   const formRef = useRef(null);
 
-  // The payment screenshot (label, Camera and Gallery) shows only when a non-cash payment mode is chosen.
-  const paidOnline = Boolean(form.mode) && form.mode !== 'Cash';
-  // With Cash chosen no upload at all is shown (payment screenshot, damage photos ...) and nothing is saved from them.
-  const visibleUploads = uploads.filter((u) => (u.payment ? paidOnline : form.mode !== 'Cash'));
+  // Upload Details (and any other picture box) is always shown, for Cash too: Camera or Gallery, up to 2 pictures, never required.
+  const visibleUploads = uploads;
 
   // After the app was left (another site, the camera, a restored tab) the browser can show a dropdown value that the
   // page state does not have. Read the dropdowns back whenever the app is shown again, so the upload boxes always
@@ -114,13 +112,6 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
     };
   }, [config]);
 
-  // Pictures of an upload that is hidden are dropped, so choosing Cash can never leave one behind.
-  useEffect(() => {
-    if (uploads.some((u) => !visibleUploads.includes(u) && (u.multiple ? files[u.key]?.length : files[u.key]))) {
-      setFiles((f) => ({ ...f, ...Object.fromEntries(uploads.filter((u) => !visibleUploads.includes(u)).map((u) => [u.key, u.multiple ? [] : null])) }));
-    }
-  }, [form.mode]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const complete = config.fields.every((f) => f.optional || form[f.key].trim() !== '');
   const fieldOf = Object.fromEntries(config.fields.map((f) => [f.key, f]));
 
@@ -141,7 +132,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
     if (message) return setError(message);
     setBusy(true);
     try {
-      // an upload that is not asked for (e.g. payment screenshot with Cash) is not saved
+      // every picture box is saved as it stands
       const shown = visibleUploads;
       await onSave(editId, { ...values, ...blankFiles(uploads), ...Object.fromEntries(shown.map((u) => [u.key, files[u.key]])) });
       reset();
@@ -280,7 +271,7 @@ export default function RecordPage({ title, icon, config, items: saved, onSave, 
                       </td>
                     ))}
                     <td className="acts">
-                      {image && it.mode !== 'Cash' && <button className="x view" aria-label="View" title="View screenshot" onClick={() => setViewing({ images, title: `${title}: ${cell(it, columns[0])}`, text: shareText(it) })}>👁️ View</button>}
+                      {image && <button className="x view" aria-label="View" title="View screenshot" onClick={() => setViewing({ images, title: `${title}: ${cell(it, columns[0])}`, text: shareText(it) })}>👁️ View</button>}
                       <button className="x" aria-label="Share on WhatsApp or Instagram" title="Share" onClick={() => shareEntry(shareText(it), title, images)}>📤</button>
                       <button className="x" aria-label="Edit" onClick={() => startEdit(it)}>✏️</button>
                       <button className="x" aria-label="Delete" onClick={() => window.confirm('Delete this entry?') && remove(it.id)}>🗑️</button>

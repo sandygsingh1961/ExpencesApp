@@ -140,35 +140,35 @@ describe('Record form: Home > Kitchen > Vegetable', () => {
   });
 });
 
-describe('Uploads: payment screenshot and Cash', () => {
+describe('Uploads: Upload Details is for every payment mode, Cash too, and never required', () => {
   const hasUpload = () => screen.queryByText(/Upload Details/i) !== null;
   const camera = () => screen.queryByText(/Camera/) !== null;
+  const gallery = () => screen.queryByText(/Gallery/) !== null;
 
-  it('Kitchen: no upload with Cash or with no mode; Camera and Gallery appear for UPI, card, NetBanking and Cheque', () => {
+  it('Kitchen: Camera and Gallery (up to 2 pictures) show for Cash, UPI, card, NetBanking and Cheque', () => {
     setup('home', 'vegetable');
-    expect(hasUpload()).toBe(false);
-    for (const [mode, shown] of [['Cash', false], ['UPI', true], ['Credit Card', true], ['NetBanking', true], ['Cheque', true], ['Cash', false]]) {
+    for (const mode of ['Cash', 'UPI', 'Credit Card', 'NetBanking', 'Cheque', 'Cash']) {
       type('Payment Mode', mode);
-      expect([mode, hasUpload(), camera(), screen.queryByText(/Gallery/) !== null]).toEqual([mode, shown, shown, shown]);
+      expect([mode, hasUpload(), camera(), gallery()]).toEqual([mode, true, true, true]);
     }
+    expect(screen.getByText(/up to 2/)).toBeTruthy();
   });
 
-  it('after the browser puts back a dropdown value, the upload follows what is shown (leave the app and come back)', () => {
-    setup('home', 'vegetable');
-    type('Payment Mode', 'UPI');
-    expect(hasUpload()).toBe(true);
-    box('Payment Mode').value = 'Cash'; // the browser changed the dropdown without telling React
-    window.dispatchEvent(new Event('pageshow'));
-    return waitFor(() => expect(hasUpload()).toBe(false));
+  it('with Cash chosen, an entry with no picture still saves (the upload is optional)', async () => {
+    const { onSave } = setup('home', 'vegetable');
+    fillVegetable({ mode: 'Cash' });
+    submit();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const data = onSave.mock.calls[0][1];
+    expect(data.mode).toBe('Cash');
+    expect(data.document).toEqual([]);
   });
 
-  it('a form with several uploads hides all of them with Cash (Vehicle > Maintenance)', () => {
+  it('a form with several uploads keeps all of them with Cash (Vehicle > Maintenance)', () => {
     setup('vehicle', 'maintenance');
-    type('Payment Mode', 'UPI');
-    expect(screen.queryByText(/Damage Photos/)).toBeTruthy();
     type('Payment Mode', 'Cash');
-    expect(screen.queryByText(/Damage Photos/)).toBeNull();
-    expect(screen.queryByText(/Upload Details/)).toBeNull();
+    expect(screen.queryByText(/Damage Photos/)).toBeTruthy();
+    expect(hasUpload()).toBe(true);
   });
 
   it('a form without a payment mode keeps its upload (Vehicle > Accidental Damage)', () => {
@@ -227,15 +227,15 @@ describe('The grid', () => {
     expect(screen.getByText(/Total: ₹120.5/)).toBeTruthy();
   });
 
-  it('shows no picture in the grid; View appears for non-cash rows only', () => {
+  it('shows no picture in the grid; View appears for every row that has a picture, Cash too', () => {
     setup('home', 'vegetable', { items: rows });
     expect(document.querySelector('table img')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'View' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'View' })).toHaveLength(2);
   });
 
   it('View opens the screenshot with Share and Download', () => {
     setup('home', 'vegetable', { items: rows });
-    fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'View' })[0]);
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.getByText(/Share on WhatsApp/)).toBeTruthy();
     expect(screen.getByText(/Download/)).toBeTruthy();
@@ -243,7 +243,7 @@ describe('The grid', () => {
 
   it('the popup can always be closed: ✕ at the top, Close at the bottom, Escape, and tapping outside', () => {
     setup('home', 'vegetable', { items: rows });
-    const reopen = () => fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    const reopen = () => fireEvent.click(screen.getAllByRole('button', { name: 'View' })[0]);
     reopen(); fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
     expect(screen.queryByRole('dialog')).toBeNull();
     reopen(); fireEvent.click(screen.getByText('Close', { selector: '.viewer-foot .btn' }));
@@ -256,7 +256,7 @@ describe('The grid', () => {
 
   it('the page behind does not scroll while the popup is open, and scrolls again after', () => {
     setup('home', 'vegetable', { items: rows });
-    fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'View' })[0]);
     expect(document.body.style.overflow).toBe('hidden');
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
     expect(document.body.style.overflow).not.toBe('hidden');

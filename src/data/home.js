@@ -5,6 +5,7 @@ const HOME_CATEGORIES = [
   { id: 'bills', name: 'Bills', icon: '💡' },
   { id: 'household', name: 'Household', icon: '🏠' },
   { id: 'staff', name: 'Services', icon: '👷' },
+  { id: 'personal', name: 'Personal & Family', icon: '👨‍👩‍👧' },
 ];
 
 // `form` picks the entry in HOME_FORMS. Ids of the original sub menus are kept so earlier edits still apply.
@@ -34,13 +35,16 @@ const HOME_SECTIONS = [
   { id: 'cook', name: 'Cook', icon: '👨‍🍳', cat: 'staff', form: 'cook' },
   { id: 'laundry', name: 'Laundry', icon: '👕', cat: 'staff', form: 'service' },
   { id: 'newspaper', name: 'Newspaper', icon: '📰', cat: 'staff', form: 'service' },
+  { id: 'salon', name: 'Salon & Haircut', icon: '✂️', cat: 'personal', form: 'salon' },
+  { id: 'clothes', name: 'Clothes', icon: '👕', cat: 'personal', form: 'clothes' },
+  { id: 'gadgets', name: 'Mobile & Gadgets', icon: '📱', cat: 'personal', form: 'gadgets' },
+  { id: 'savings', name: 'Savings', icon: '💰', cat: 'personal', form: 'savings' },
 ];
 
 const HOME_FORMS = {
   // Kitchen buying: instead of a bill, the payment screenshot, asked only when it was paid by UPI, card, net banking or cheque.
   kitchen: {
     docLabel: 'Upload Details',
-    uploadWhen: (v) => Boolean(v.mode) && v.mode !== 'Cash',
     fields: [
       { key: 'provider', label: 'Item', type: 'text', capitalize: 'words' },
       { key: 'number', label: 'Shop / Vendor', type: 'text', capitalize: 'words' },
@@ -128,8 +132,39 @@ const HOME_FORMS = {
   },
 };
 
+// Personal & Family: what was spent on whom (haircut, clothes, mobile cover or repair ...) and money put aside.
+// Spending forms get the payment mode, "Upload Details" and the wallet debit automatically (data/index.js).
+// "For" says which family member it was for; it is optional.
+const FOR_WHOM = { key: 'forWhom', label: 'For', type: 'select', options: ['Self', 'Spouse', 'Son', 'Daughter', 'Father', 'Mother', 'Other'], optional: true };
+const personalSpend = (itemLabel, shopLabel, extra = []) => ({
+  fields: [
+    { key: 'provider', label: itemLabel, type: 'text', capitalize: 'words' },
+    { key: 'number', label: shopLabel, type: 'text', capitalize: 'words', optional: true },
+    FOR_WHOM,
+    ...extra,
+    { key: 'buyDate', label: 'Date', type: 'datetime-local', defaultNow: true },
+    { key: 'amount', label: 'Amount (₹)', type: 'number' },
+  ],
+});
+HOME_FORMS.salon = personalSpend('Item / Service', 'Shop / Salon');
+HOME_FORMS.clothes = personalSpend('Item', 'Shop / Brand', [
+  { key: 'size', label: 'Size', type: 'text', maxLength: 10, allowed: '\\p{L}\\p{N} /', placeholder: 'e.g. M, 32, 8', optional: true },
+]);
+HOME_FORMS.gadgets = personalSpend('Item / Service', 'Shop / Brand');
+// Savings is money set aside, not spent: no payment mode, and it never changes a wallet balance.
+HOME_FORMS.savings = {
+  income: true,
+  fields: [
+    { key: 'provider', label: 'Saved In', type: 'text', capitalize: 'words', minLength: 2, allowed: '\\p{L}\\p{M}\\p{N} ,/', placeholder: 'e.g. Post Office' },
+    { key: 'kind', label: 'Type', type: 'select', options: ['Bank', 'RD', 'FD', 'Gold', 'Gullak / Cash at home', 'Other'] },
+    FOR_WHOM,
+    { key: 'savedOn', label: 'Date', type: 'datetime-local', defaultNow: true },
+    { key: 'amount', label: 'Amount Saved (₹)', type: 'number' },
+  ],
+};
+
 // Bills: the payment screenshot replaces the bill upload, and is asked only when a non-cash mode is chosen.
-const SCREENSHOT = { docLabel: 'Upload Details', uploadWhen: (v) => Boolean(v.mode) && v.mode !== 'Cash' };
+const SCREENSHOT = { docLabel: 'Upload Details' };
 for (const id of ['electric', 'gas', 'water', 'internet', 'rent', 'otherBill', 'recharge']) Object.assign(HOME_FORMS[id], SCREENSHOT);
 
 // Maid and Cook: the same monthly form plus the Aadhaar number (optional, 12 digits, so earlier entries stay visible).
