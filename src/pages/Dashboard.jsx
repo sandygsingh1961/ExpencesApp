@@ -4,6 +4,8 @@ import EditModal from '../components/EditModal.jsx';
 import MenuView from '../components/MenuView.jsx';
 import WalletView from '../components/WalletView.jsx';
 import CreditCardView from '../components/CreditCardView.jsx';
+import SummaryView from '../components/SummaryView.jsx';
+import DueReminders from '../components/DueReminders.jsx';
 import { LogoMark } from '../components/Logo.jsx';
 import InstallApp from '../components/InstallApp.jsx';
 import NavBar from '../components/NavBar.jsx';
@@ -62,7 +64,14 @@ export default function Dashboard() {
       </header>
 
       <main className="content">
+        {active !== 'profile' && <DueReminders />}
         {active === 'profile' && <Profile user={user} initials={initials} onLogout={logout} />}
+        {def?.view === 'summary' && (
+          <>
+            <div className="page-head"><h3>{menu.icon} {menu.name}</h3></div>
+            <SummaryView key={def.id} />
+          </>
+        )}
         {def?.view === 'wallet' && <WalletView key={def.id} menu={menu} />}
         {def?.view === 'creditcard' && (
           <>

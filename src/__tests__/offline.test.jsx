@@ -282,3 +282,51 @@ describe('Offline banner', () => {
     await waitFor(() => expect(syncStore.get().failed).toHaveLength(0));
   });
 });
+
+describe('offline: Summary and Credit Card are built from what is on the phone', () => {
+  const food = (name, amount, mode) => ({ provider: name, number: 'Cafe', buyDate: '2026-12-22T09:00', amount, mode });
+
+  it('online they ask the server', async () => {
+    await recordsApi.all();
+    await recordsApi.byMode('Credit Card');
+    expect(server.calls.map(([, p]) => p)).toEqual(expect.arrayContaining(['/api/records/all', '/api/records/by-mode?mode=Credit%20Card']));
+  });
+
+  it('with no connection every saved entry of every form is listed, each with its form key', async () => {
+    await recordsApi.create(K, veg('Tomato', 80));
+    await recordsApi.create('food:restaurant', food('Pizza', 450, 'Credit Card'));
+    await recordsApi.create('wallet:ledger', { kind: 'credit', account: 'cash', amount: 500 });
+    online(false); server.down = true;
+
+    const all = await recordsApi.all();
+    expect(all.map((e) => [e.key, e.provider]).sort()).toEqual([['food:restaurant', 'Pizza'], [K, 'Tomato']]);   // not the wallet ledger
+  });
+
+  it('an entry added offline shows in both at once, before it is uploaded', async () => {
+    await recordsApi.create(K, veg('Tomato', 80));
+    online(false); server.down = true;
+    const added = await recordsApi.create('food:restaurant', food('Burger', 150, 'Credit Card'));
+    expect(isTemp(added.id)).toBe(true);
+
+    expect((await recordsApi.all()).map((e) => e.provider).sort()).toEqual(['Burger', 'Tomato']);
+    expect((await recordsApi.byMode('Credit Card')).map((e) => e.provider)).toEqual(['Burger']);
+    expect(await recordsApi.byMode('Cash')).toEqual([]);
+  });
+
+  it('a deleted entry disappears from both', async () => {
+    const a = await recordsApi.create(K, veg('Tomato', 80));
+    await recordsApi.create(K, veg('Onion', 40));
+    online(false); server.down = true;
+    await recordsApi.remove(a.id);
+    expect((await recordsApi.all()).map((e) => e.provider)).toEqual(['Onion']);
+  });
+
+  it('after the connection is back, the offline entry is uploaded and Summary is complete from the server', async () => {
+    online(false); server.down = true;
+    await recordsApi.create('food:restaurant', food('Burger', 150, 'Credit Card'));
+    online(true); server.down = false;
+    await sync();
+    expect(server.rows.map((r) => r.data.provider)).toEqual(['Burger']);
+    expect(syncStore.get().pending).toBe(0);
+  });
+});

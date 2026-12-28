@@ -737,3 +737,22 @@ th.sortable button:focus-visible { outline: 2px solid var(--primary); outline-of
 .viewer-foot .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 300px) { .viewer-foot .actions { grid-template-columns: 1fr; } .viewer-head h3 { font-size: 12px; } }
 
+
+/* Summary screen: budget meter and bars */
+.meter { height: 12px; border-radius: 999px; background: var(--primary-soft); overflow: hidden; margin: 6px 0; }
+.meter i { display: block; height: 100%; border-radius: 999px; background: var(--ok); transition: width .3s var(--ease, ease); }
+.meter.near i { background: var(--warn); }
+.meter.over i { background: var(--danger); }
+.bars { list-style: none; margin: 6px 0 14px; padding: 0; display: grid; gap: 8px; }
+.bars li { display: grid; grid-template-columns: minmax(90px, 1.2fr) 2fr auto 38px; gap: 8px; align-items: center; font-size: 14px; }
+.bars .bar { height: 10px; border-radius: 999px; background: var(--primary-soft); overflow: hidden; }
+.bars .bar i { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+.bars .bar.alt i { background: var(--accent); }
+.bars small { color: var(--muted); text-align: right; }
+.month-pick { max-width: 260px; margin-bottom: 8px; }
+
+/* Reminders due banner */
+.due-banner { background: var(--primary-soft); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; display: grid; gap: 4px; }
+.due-banner ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.due-banner li small { color: var(--danger); font-weight: 700; }
+.due-banner .btn { justify-self: start; margin-top: 4px; }

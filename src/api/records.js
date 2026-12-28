@@ -25,6 +25,16 @@ async function findKeyOf(id) {
   return null;
 }
 
+// Every entry of every form that is kept on this device (the copies made while online, plus changes made offline and not
+// uploaded yet), each with its form `key`. Summary and Credit Card read these when there is no connection, so an entry
+// added offline shows up there at once.
+const FORM_KEY = /^[\w-]+:[\w:-]+$/;
+async function deviceEntries() {
+  const keys = ((await store.get('cacheKeys')) || []).filter((k) => FORM_KEY.test(k) && !/^(wallet|budget|bymode):/.test(k));
+  const lists = await Promise.all(keys.map(async (key) => ((await readCache(key)) || []).map((e) => ({ ...e, key }))));
+  return lists.flat().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
 export const recordsApi = {
   list: async (key) => {
     try {
@@ -44,16 +54,26 @@ export const recordsApi = {
   // Every entry of every form that was paid with one payment mode (e.g. "Credit Card"), newest first. Each entry also
   // carries its form `key`. Offline, the last copy kept on the device is shown.
   byMode: async (mode) => {
-    const cacheKey = `bymode:${mode}`;
     try {
       await ready();
       if (pendingCount()) await sync();
       const items = (await request(`/api/records/by-mode?mode=${encodeURIComponent(mode)}`)).map((r) => ({ ...toEntry(r), key: r.key }));
-      await putList(cacheKey, items);
       return items;
     } catch (err) {
-      const cached = await readCache(cacheKey);
-      if (cached && offline(err)) return cached;
+      if (offline(err)) return (await deviceEntries()).filter((e) => e.mode === mode);
+      throw err;
+    }
+  },
+
+  // Every spending / saving entry of every form (for the Summary screen). Each carries its form `key`.
+  all: async () => {
+    try {
+      await ready();
+      if (pendingCount()) await sync();
+      const items = (await request('/api/records/all')).map((r) => ({ ...toEntry(r), key: r.key }));
+      return items;
+    } catch (err) {
+      if (offline(err)) return deviceEntries();
       throw err;
     }
   },
